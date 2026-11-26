@@ -11,6 +11,21 @@ continua.
 Desde la carpeta `desarrollo`: `npm test` (unitarias e integración), `npm run test:e2e` (extremo a
 extremo) y `npm run carga` (prueba de carga).
 
+## Objetivos: cómo funciona hoy el local, la meta y el resultado
+
+Las líneas base las entregó el propio local. Los resultados son de la simulación en el local de
+demostración, con las pruebas que se describen más abajo.
+
+| Objetivo | Hoy | Meta | Resultado en la simulación |
+|-|-|-|-|
+| OE1. Atender más rápido y sin errores | De 3 a 5 minutos para que un pedido de la terraza llegue a la barra 1; de 0 a 1 comanda perdida, repetida o en la barra equivocada por noche | Menos de 5 segundos y cero errores | 1,23 s en 95 de cada 100 pedidos, en la prueba de carga con 40 teléfonos; en las tres noches, el 100 % de los ítems llegó a su estación y 30 cortes de red no duplicaron nada |
+| OE2. Cerrar la caja más rápido | De 30 a 60 minutos | Menos de 10 minutos, con cada diferencia explicada | Lo esperado se calcula solo y coincidió con el cálculo de control en los tres cierres; al cierre queda contar el efectivo |
+| OE3. Agilizar la puerta | De 30 a 60 segundos por persona | Menos de 15 segundos por cliente habitual | Se busca por el RUT, con los datos guardados y los reportes anteriores; 40 ms en el servidor y 402 ingresos sin duplicados |
+| OE4. Saber quién hizo qué | En papeles sueltos y en WhatsApp | El 100 % registrado | Cada pedido, pago e ingreso guarda quién lo hizo y a qué hora; se rechazaron las 68 acciones fuera del turno o del rol |
+
+Los tiempos de la caja y de la puerta con el personal real se medirán en la primera noche en el
+local, con el panel de indicadores.
+
 ## Tres noches simuladas
 
 Una prueba de integración simula tres noches completas, de la apertura al cierre:

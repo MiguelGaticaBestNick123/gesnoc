@@ -19,4 +19,4 @@ consecuencias. Se propusieron en septiembre de 2026; este es su estado al 19 de 
 | [012](<012-logica-de-negocio-en-servicios-en-la-base-solo-restricciones-declarativas.md>) | Lógica de negocio en servicios; en la base solo restricciones declarativas | Aceptada |
 | [013](<013-mapa-de-mesas-en-svg.md>) | Mapa de mesas en SVG (antes: react-konva) | Reemplazó a la propuesta original (react-konva) el 11 de noviembre |
 | [014](<014-despliegue-en-contenedor-y-ci-contra-postgres-17.md>) | Despliegue en contenedor y CI contra postgres:17 | Aceptada |
-| [015](<015-scrum-adaptado-al-equipo.md>) | Scrum adaptado al equipo | Aceptada; ajustada en noviembre a un integrante |
+| [015](<015-scrum-adaptado-al-equipo.md>) | Scrum adaptado al equipo | Aceptada; ajustada en noviembre, con el plan rehecho por bloques |

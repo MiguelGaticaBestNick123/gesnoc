@@ -4,7 +4,7 @@ Estado: aceptada (propuesta en septiembre de 2026; vigente al 19 de noviembre de
 
 ## Contexto
 
-Dos personas, un semestre. Se necesita frontend móvil y backend con transacciones.
+Un equipo pequeño y un semestre. Se necesita frontend móvil y backend con transacciones.
 
 ## Opciones consideradas
 

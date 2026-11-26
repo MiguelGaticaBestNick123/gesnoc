@@ -10,7 +10,7 @@ mantuvieron al día durante la construcción.
 | [Backlog priorizado](<Backlog priorizado.md>) | Las 7 épicas y las 41 historias de usuario, con su prioridad, sus puntos, el sprint planificado y el estado final. |
 | [Decisiones de arquitectura](<Decisiones de arquitectura/>) | Las 15 decisiones de arquitectura (ADR), con su estado al cierre. |
 | [Modelo de datos](<Modelo de datos/>) | El modelo físico para PostgreSQL 17 y el diagrama hecho en pgAdmin desde la base real. |
-| [Arquitectura](<Arquitectura/>) | Los esquemas de la arquitectura del software y de la solución. |
+| [Arquitectura](<Arquitectura/>) | Los esquemas con flechas de la arquitectura del software (quién se comunica con quién) y de la solución (dónde corre cada parte y cómo se publica cada cambio). |
 
 Otras evidencias de la Fase 2:
 
