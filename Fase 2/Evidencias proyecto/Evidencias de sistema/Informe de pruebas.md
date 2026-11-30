@@ -8,8 +8,8 @@ continua.
 | Unitarias y de integración | 555, en 55 archivos (31 unitarios y 24 de integración) | La lógica pura (dinero, ruta de cada ítem a su estación, plano de mesas, vigencia de las listas) y los servicios reales contra PostgreSQL 17: reglas del negocio, permisos, transacciones y restricciones de la base | Vitest |
 | De extremo a extremo | 65, en 18 archivos | Un navegador automático usa el sistema como el garzón, la barra, la cocina, el guardia y la administración, en una pantalla de teléfono de 360 px | Playwright |
 
-Desde la carpeta `desarrollo`: `npm test` (unitarias e integración), `npm run test:e2e` (extremo a
-extremo) y `npm run carga` (prueba de carga).
+Desde la carpeta [Aplicación](<Aplicación/>): `npm test` (unitarias e integración),
+`npm run test:e2e` (extremo a extremo) y `npm run carga` (prueba de carga).
 
 ## Objetivos: cómo funciona hoy el local, la meta y el resultado
 

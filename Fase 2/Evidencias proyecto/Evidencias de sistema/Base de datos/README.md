@@ -1,10 +1,13 @@
-# Modelo de datos
+# Base de datos
 
 GesNoc guarda todo en PostgreSQL 17, en el esquema `gesnoc`.
 
 - **La fuente de verdad son las migraciones**, en
-  [desarrollo/db/migrations](<../../../../desarrollo/db/migrations/>). Se aplican en orden con
-  dbmate, y una migración ya publicada no se edita: cada cambio entra como una migración nueva.
+  [Aplicación/db/migrations](<../Aplicación/db/migrations/>). Se aplican en orden con dbmate, y
+  una migración ya publicada no se edita: cada cambio entra como una migración nueva. Los dos roles
+  de la base se crean con [Aplicación/db/roles.sql](<../Aplicación/db/roles.sql>).
+- **Para crearla en un computador:** desde la carpeta `Aplicación`, `docker compose up -d db migrar`
+  levanta PostgreSQL 17, crea los roles y aplica las migraciones.
 - **[ddl_gesnoc.sql](ddl_gesnoc.sql)** reúne el modelo físico en un solo archivo: tablas, claves,
   llaves foráneas, reglas CHECK, índices y los comentarios de cada tabla y columna, que hacen de
   diccionario de datos.

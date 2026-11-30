@@ -4,6 +4,13 @@ GesNoc es una aplicación web para operar la noche de un local con varios ambien
 que llegan solos a la barra o a la cocina, cobro, caja, puerta, sorteo y carta por código QR. Se usa
 desde el teléfono de cada persona.
 
+| Carpeta o archivo | Qué contiene |
+|-|-|
+| [Aplicación](<Aplicación/>) | El código completo, con sus pruebas, sus migraciones y su Dockerfile |
+| [Base de datos](<Base de datos/>) | El modelo físico para PostgreSQL 17 (DDL) y el diagrama hecho en pgAdmin desde la base real |
+| [Informe de pruebas](<Informe de pruebas.md>) | Las pruebas automáticas, la de carga y los escenarios de evaluación |
+| [Capturas](<Capturas/>) | Pantallas del local de demostración |
+
 ## El sistema publicado
 
 - **Dirección:** https://gesnoc-production.up.railway.app
@@ -14,16 +21,17 @@ desde el teléfono de cada persona.
 
 ## El código
 
-- **Dónde está:** la aplicación completa está en [desarrollo](<../../../desarrollo/>). Usa Next.js
-  16, React 19, Mantine 9, TypeScript, Drizzle y PostgreSQL 17.
-- **Cómo está organizado:** seis módulos (acceso, local, noche, venta, caja y portería), cada uno con
-  las mismas capas: pantallas, entrada validada, permisos, reglas del negocio, acceso a datos y base
-  de datos. El detalle está en [desarrollo/README.md](<../../../desarrollo/README.md>) y en las
-  [decisiones de arquitectura](<../Evidencias de documentación/Decisiones de arquitectura/>).
+- **Dónde está:** la aplicación completa está en [Aplicación](<Aplicación/>). Usa Next.js 16, React
+  19, Mantine 9, TypeScript, Drizzle y PostgreSQL 17.
+- **Cómo está organizado:** siete módulos (acceso, local, noche, venta, caja, portería y chat),
+  cada uno con las mismas capas: pantallas, entrada validada, permisos, reglas del negocio, acceso a
+  datos y base de datos. El detalle está en [Aplicación/README.md](<Aplicación/README.md>), en las
+  [decisiones de arquitectura](<../Evidencias de documentación/Decisiones de arquitectura/>) y en
+  los [esquemas de arquitectura](<../Evidencias de documentación/Arquitectura/>).
 
 ## Cómo correrlo en un computador
 
-Requiere Docker y Node 24. Desde la carpeta `desarrollo`:
+Requiere Docker y Node 24. Desde la carpeta `Aplicación`:
 
 ```bash
 cp .env.example .env              # y completar las claves locales
@@ -36,12 +44,12 @@ npm run dev                       # http://localhost:3000
 ## La base de datos
 
 - **Tablas:** 27, en el esquema `gesnoc`, creadas por las migraciones de
-  [desarrollo/db/migrations](<../../../desarrollo/db/migrations/>).
+  [Aplicación/db/migrations](<Aplicación/db/migrations/>).
 - **Roles:** uno es dueño del esquema y aplica las migraciones; el otro lo usa la aplicación y no
   puede borrar la historia del dinero ni de la puerta.
 - **Respaldo:** `npm run host:respaldo` respalda la base publicada, y `npm run respaldo:probar`
   comprueba que el respaldo se puede restaurar.
-- **Modelo:** ver [Modelo de datos](<../Evidencias de documentación/Modelo de datos/>).
+- **Modelo:** ver [Base de datos](<Base de datos/>).
 
 ## Pruebas e integración continua
 

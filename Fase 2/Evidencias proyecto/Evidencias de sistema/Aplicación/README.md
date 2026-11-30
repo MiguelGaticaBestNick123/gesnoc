@@ -85,7 +85,7 @@ guardia, para todo el local: la cocina es una estación sin ambiente que recibe 
 La base es un PostgreSQL 17 administrado (Supabase, solo como servidor de base de datos) y la
 aplicación corre como imagen Docker en otro servicio, en la misma región.
 
-1. Crear `desarrollo/.env.host` (no se sube) con una sola línea: `HOST_URL_ADMIN=` y la cadena de
+1. Crear `.env.host` en esta carpeta (no se sube) con una sola línea: `HOST_URL_ADMIN=` y la cadena de
    conexión del usuario administrador en el pooler en modo sesión.
 2. `npm run host:preparar`: genera las claves que falten, crea los roles, aplica las migraciones,
    carga el local de demostración y deja `HOST_DATABASE_URL` en el mismo archivo. No muestra claves.

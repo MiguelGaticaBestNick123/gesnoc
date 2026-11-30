@@ -1,15 +1,16 @@
 name: CI
 
-# La aplicación vive en desarrollo/; Fase 2/ y las demás entregas no necesitan verificación.
+# La aplicación vive en «Fase 2/Evidencias proyecto/Evidencias de sistema/Aplicación», como pide la
+# estructura de entrega del curso; los demás documentos de Fase 2 no necesitan verificación.
 on:
   push:
     branches: [main]
     paths:
-      - 'desarrollo/**'
+      - 'Fase 2/Evidencias proyecto/Evidencias de sistema/Aplicación/**'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
-      - 'desarrollo/**'
+      - 'Fase 2/Evidencias proyecto/Evidencias de sistema/Aplicación/**'
       - '.github/workflows/ci.yml'
 
 permissions:
@@ -26,7 +27,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: desarrollo
+        working-directory: 'Fase 2/Evidencias proyecto/Evidencias de sistema/Aplicación'
 
     services:
       postgres:
@@ -56,7 +57,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: desarrollo/package-lock.json
+          cache-dependency-path: 'Fase 2/Evidencias proyecto/Evidencias de sistema/Aplicación/package-lock.json'
 
       - name: Instalar dependencias
         run: npm ci
@@ -95,11 +96,11 @@ jobs:
         with:
           name: playwright-report
           path: |
-            desarrollo/playwright-report/
-            desarrollo/test-results/
+            Fase 2/Evidencias proyecto/Evidencias de sistema/Aplicación/playwright-report/
+            Fase 2/Evidencias proyecto/Evidencias de sistema/Aplicación/test-results/
           retention-days: 7
 
-  # Railway construye desarrollo/Dockerfile solo con lo que deja pasar desarrollo/.dockerignore.
+  # Railway construye el Dockerfile de la aplicación solo con lo que deja pasar su .dockerignore.
   # Si a ese contexto le falta algo que el proyecto necesita (pasó con tests/), verificar pasa igual
   # y el despliegue falla allá. Aquí se construye la misma imagen, sin publicarla, en paralelo.
   imagen:
@@ -117,7 +118,7 @@ jobs:
           # Sin artefacto .dockerbuild en cada ejecución; el resumen del build queda igual.
           DOCKER_BUILD_RECORD_UPLOAD: false
         with:
-          context: desarrollo
+          context: 'Fase 2/Evidencias proyecto/Evidencias de sistema/Aplicación'
           push: false
           # mode=max guarda también la etapa de dependencias: si package-lock.json no cambia, npm ci
           # no vuelve a correr. Un caché que no se alcanza a guardar no hace fallar el job.
