@@ -21,14 +21,42 @@ export type Respuesta<T> =
   /** `incierto`: no se sabe si quedó registrado; reintentar con la misma clave es seguro. */
   | { ok: false; error: string; incierto: boolean };
 
+/**
+ * Con mala señal, una petición puede quedar colgada sin terminar ni fallar, y el botón quedaría
+ * esperando para siempre (en la puerta, sin poder buscar a la siguiente persona). Pasado este límite
+ * se corta y cuenta como un corte de red: no se sabe si se registró, y reintentar con la misma
+ * clave de envío es seguro (RN-13). Es más largo que el de las consultas porque una operación
+ * escribe y espera su transacción.
+ */
+export const ESPERA_ENVIO_MS = 15_000;
+
 /** Envía una operación de la noche y traduce el resultado. */
-export async function enviarJson<T>(url: string, cuerpo: unknown): Promise<Respuesta<T>> {
+export async function enviarJson<T>(
+  url: string,
+  cuerpo: unknown,
+  esperaMaxima = ESPERA_ENVIO_MS,
+): Promise<Respuesta<T>> {
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), esperaMaxima);
+  try {
+    return await enviarConLimite<T>(url, cuerpo, control.signal);
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
+async function enviarConLimite<T>(
+  url: string,
+  cuerpo: unknown,
+  senal: AbortSignal,
+): Promise<Respuesta<T>> {
   let respuesta: Response;
   try {
     respuesta = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(cuerpo),
+      signal: senal,
     });
   } catch {
     return { ok: false, error: CORTE_DE_RED, incierto: true };

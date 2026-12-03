@@ -39,6 +39,7 @@ import { formatearDocumento, normalizarRut, type TipoDocumento } from '@/shared/
 import { FORMAS_DE_ENTRADA, formas, type FormaDeEntrada } from './formas';
 import { AvisoReportes, HistorialPorDocumento } from './HistorialCliente';
 import { ListaDeIngresos, TarjetaIngresos } from './Ingresos';
+import { LectorCedula } from './LectorCedula';
 import type { Busqueda, IngresoRegistrado, IngresosDeLaNoche } from './servicios/puerta';
 import { iniciales } from '@/shared/utilidades/texto';
 import { SinNocheAbierta } from '@/shared/ui/SinNocheAbierta';
@@ -176,13 +177,16 @@ export function Puerta({ inicial }: Readonly<{ inicial: IngresosDeLaNoche }>) {
     if (paso.tipo === 'documento') campo.current?.focus();
   }, [paso.tipo]);
 
-  async function buscar() {
-    if (!documento.trim() || buscando) return;
+  // Con la cédula leída por la cámara (HU-31) se busca ese RUT sin esperar a que se pinte el campo.
+  async function buscar(leido?: string) {
+    const valor = leido ?? documento;
+    const tipo = leido ? 'rut' : tipoDocumento;
+    if (!valor.trim() || buscando) return;
     setError(null);
     setBuscando(true);
     const respuesta = await enviarJson<Busqueda>('/api/puerta/buscar', {
-      tipoDocumento,
-      documento,
+      tipoDocumento: tipo,
+      documento: valor,
     });
     setBuscando(false);
     if (!respuesta.ok) {
@@ -362,6 +366,13 @@ export function Puerta({ inicial }: Readonly<{ inicial: IngresosDeLaNoche }>) {
                 >
                   Buscar
                 </Button>
+                <LectorCedula
+                  alLeer={(rut) => {
+                    setTipoDocumento('rut');
+                    setDocumento(formatearDocumento(rut));
+                    void buscar(rut);
+                  }}
+                />
               </Stack>
             </form>
             {pareceRut && (

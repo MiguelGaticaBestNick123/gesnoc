@@ -24,11 +24,12 @@ const cabeceras = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'same-origin' },
-  // La pantalla siempre encendida (barra y cocina) y el plano a pantalla completa son propios.
+  // La pantalla siempre encendida (barra y cocina), el plano a pantalla completa y la cámara de la
+  // puerta, que lee la cédula (HU-31), son propios; nadie más los pide.
   {
     key: 'Permissions-Policy',
     value:
-      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), screen-wake-lock=(self), fullscreen=(self)',
+      'camera=(self), microphone=(), geolocation=(), payment=(), usb=(), screen-wake-lock=(self), fullscreen=(self)',
   },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   // Por http (npm run local en la red del local) el navegador la ignora; en Railway rige.

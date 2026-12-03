@@ -57,7 +57,10 @@ describe('HU-38 carta pública', () => {
       'categorias',
       'llamadoPendiente',
       'mesa',
+      // HU-41: solo los textos de las promociones, nunca la nota del equipo.
+      'promociones',
     ]);
+    expect(carta!.promociones.every((p) => typeof p === 'string')).toBe(true);
     for (const categoria of carta!.categorias) {
       expect(Object.keys(categoria).sort()).toEqual(['id', 'nombre', 'productos']);
       for (const producto of categoria.productos) {

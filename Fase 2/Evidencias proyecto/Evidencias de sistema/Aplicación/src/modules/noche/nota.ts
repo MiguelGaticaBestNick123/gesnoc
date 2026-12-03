@@ -49,3 +49,15 @@ export function leerNota(texto: string | null | undefined): NotaArmada {
   }
   return { promociones, otra: otras.join(SEPARADOR) };
 }
+
+/**
+ * HU-41: las promociones de la nota, como las lee el cliente en la carta («Cover hasta las 01:00»).
+ * Solo las promociones: la nota libre es para el equipo y no sale del local.
+ */
+export function promocionesDeNota(texto: string | null | undefined): string[] {
+  const { promociones } = leerNota(texto);
+  return PROMOCIONES.flatMap(({ clave, texto: inicio }) => {
+    const hora = promociones[clave];
+    return hora ? [`${inicio} ${hora}`] : [];
+  });
+}

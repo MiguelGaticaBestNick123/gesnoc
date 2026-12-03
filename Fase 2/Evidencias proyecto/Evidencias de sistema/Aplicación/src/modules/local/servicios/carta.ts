@@ -1,5 +1,6 @@
 import 'server-only';
-import { fechaAbierta } from '@/modules/noche/repositorios/noches';
+import { promocionesDeNota } from '@/modules/noche/nota';
+import { nocheAbierta } from '@/modules/noche/repositorios/noches';
 import { pendienteDeMesa } from '@/modules/venta/repositorios/llamados';
 import { db } from '@/shared/db/cliente';
 import { esCodigoDeMesa, type CategoriaCarta } from '../carta';
@@ -17,6 +18,8 @@ export interface CartaPublica {
   atendiendo: boolean;
   /** La mesa ya tiene un llamado sin atender (RN-29). */
   llamadoPendiente: boolean;
+  /** HU-41: las promociones de la noche abierta; nunca la nota libre del equipo. */
+  promociones: string[];
 }
 
 /**
@@ -29,7 +32,8 @@ export async function cartaDeMesa(codigo: string): Promise<CartaPublica | null> 
   const mesa = await carta.mesaDelCodigo(db(), codigo);
   if (!mesa) return null;
 
-  const [categorias, fecha] = await Promise.all([carta.catalogoPublico(), fechaAbierta()]);
+  const [categorias, noche] = await Promise.all([carta.catalogoPublico(), nocheAbierta()]);
+  const fecha = noche?.fecha;
   const llamado = fecha ? await pendienteDeMesa(db(), fecha, mesa.id) : undefined;
   return {
     mesa: mesa.numero,
@@ -37,5 +41,6 @@ export async function cartaDeMesa(codigo: string): Promise<CartaPublica | null> 
     categorias,
     atendiendo: Boolean(fecha),
     llamadoPendiente: llamado !== undefined,
+    promociones: promocionesDeNota(noche?.nota),
   };
 }

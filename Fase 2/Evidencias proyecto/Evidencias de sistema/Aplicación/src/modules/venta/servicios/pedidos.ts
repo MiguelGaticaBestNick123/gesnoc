@@ -3,6 +3,8 @@ import { enLaNoche } from '@/modules/noche/servicios/noches';
 import { exigir, type Actor } from '@/shared/autorizacion';
 import { bloquearCorrelativo, db } from '@/shared/db/cliente';
 import { ErrorDeNegocio } from '@/shared/errores';
+import { TOPE_PESOS } from '@/shared/esquemas';
+import { formatearPesos } from '@/shared/utilidades/dinero';
 import type { DatosLinea, DatosPedido } from '../esquemas';
 import { bloquearCuenta, consumoYPagos } from '../repositorios/cuentas';
 import * as pedidos from '../repositorios/pedidos';
@@ -68,6 +70,16 @@ export async function enviar(actor: Actor, datos: DatosPedido): Promise<PedidoEn
       // RN-09: el precio vigente queda copiado en la línea.
       return { ...linea, estacionId, precioUnitario: producto.precio };
     });
+
+    // Ninguna cuenta pasa del tope: así ninguna suma de la noche se desborda en la base, aunque
+    // alguien digite un precio o una cantidad absurdos.
+    const { consumo } = await consumoYPagos(tx, fecha, datos.cuenta);
+    const importe = lineas.reduce((total, l) => total + l.cantidad * l.precioUnitario, 0);
+    if (consumo + importe > TOPE_PESOS) {
+      throw new ErrorDeNegocio(
+        `Este pedido supera el máximo de ${formatearPesos(TOPE_PESOS)} por cuenta: revisa las cantidades`,
+      );
+    }
 
     const destinos = await pedidos.estacionesPorId(tx, [
       ...new Set(lineas.map((l) => l.estacionId)),

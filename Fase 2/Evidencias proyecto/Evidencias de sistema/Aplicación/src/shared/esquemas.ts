@@ -5,7 +5,8 @@ export const marcado = z.literal('on').optional().transform(Boolean);
 
 export const identificador = z.coerce.number().int().positive().max(2_147_483_647);
 
-const TOPE_PESOS = 100_000_000;
+/** El monto más grande que acepta el sistema: un precio, un pago o el total de una cuenta. */
+export const TOPE_PESOS = 100_000_000;
 
 // Del formulario llegan solo dígitos; un «150.000» se rechaza en vez de leerse como 150. Desde una
 // operación en JSON llega un número entero.

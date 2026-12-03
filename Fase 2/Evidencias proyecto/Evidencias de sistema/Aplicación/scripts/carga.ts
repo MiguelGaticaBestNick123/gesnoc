@@ -39,6 +39,8 @@ const rut = (cuerpo: number) => `${cuerpo}-${digitoVerificador(String(cuerpo))}`
 
 const tiempos = new Map<string, number[]>();
 const errores = new Map<string, { cantidad: number; ejemplo: string }>();
+/** Conexiones cortadas antes de recibir respuesta: el dispositivo reintenta, como un teléfono. */
+let cortesDeConexion = 0;
 
 function anotar(operacion: string, ms: number) {
   const lista = tiempos.get(operacion) ?? [];
@@ -69,14 +71,27 @@ async function pedir<T>(
   }: { token?: string; cuerpo?: unknown; esperados?: number[] } = {},
 ): Promise<Respuesta<T>> {
   const inicio = performance.now();
-  const respuesta = await fetch(base + ruta, {
-    method: cuerpo === undefined ? 'GET' : 'POST',
-    headers: {
-      'content-type': 'application/json',
-      ...(token ? { cookie: `gesnoc_sesion=${token}` } : {}),
-    },
-    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-  });
+  let respuesta: Response;
+  for (let intento = 1; ; intento++) {
+    try {
+      respuesta = await fetch(base + ruta, {
+        method: cuerpo === undefined ? 'GET' : 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { cookie: `gesnoc_sesion=${token}` } : {}),
+        },
+        body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      });
+      break;
+    } catch (falla) {
+      // La conexión se cortó sin respuesta (con keep-alive pasa cuando el servidor cierra un socket
+      // ocioso justo al reusarlo). El teléfono reintenta lo mismo: los pedidos y cobros llevan su
+      // clave de envío y la puerta reconoce a quien ya entró, así que repetir no duplica (RN-13).
+      cortesDeConexion += 1;
+      if (intento === 3) throw falla;
+      await dormir(200 * intento);
+    }
+  }
   const datos = (await respuesta.json().catch(() => null)) as T;
   anotar(operacion, performance.now() - inicio);
   if (!respuesta.ok && !esperados.includes(respuesta.status)) {
@@ -483,6 +498,7 @@ async function principal() {
     console.log(
       `${n} dispositivos · ${PUERTOS.length} instancias · ${Math.round(duracion)} s · ${total} peticiones (${(total / duracion).toFixed(1)} por segundo)\n`,
     );
+    console.log(`Conexiones cortadas y reintentadas: ${cortesDeConexion}\n`);
     console.log('| Operación | n | p50 | p95 | p99 | máx. | errores |');
     console.log('|-|-|-|-|-|-|-|');
     for (const [operacion, lista] of [...tiempos].sort(([a], [b]) => a.localeCompare(b))) {

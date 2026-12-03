@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { APP_ACTUALIZADA, CORTE_DE_RED, mensajeDeFalla, nuevaClaveDeEnvio } from '@/shared/red';
+import {
+  APP_ACTUALIZADA,
+  CORTE_DE_RED,
+  enviarJson,
+  mensajeDeFalla,
+  nuevaClaveDeEnvio,
+} from '@/shared/red';
 
 describe('mensajes de falla', () => {
   it.each([
@@ -44,6 +50,23 @@ describe('clave de envío', () => {
         value: original,
         configurable: true,
       });
+    }
+  });
+});
+
+describe('envío con mala señal', () => {
+  it('una petición colgada se corta y queda incierta, para reintentarla con la misma clave', async () => {
+    const original = globalThis.fetch;
+    // Una red que nunca responde: la petición solo termina si alguien la corta.
+    globalThis.fetch = ((_url: string, opciones?: RequestInit) =>
+      new Promise((_listo, falla) => {
+        opciones?.signal?.addEventListener('abort', () => falla(new Error('aborted')));
+      })) as typeof fetch;
+    try {
+      const respuesta = await enviarJson('/api/pedidos', { a: 1 }, 50);
+      expect(respuesta).toEqual({ ok: false, error: CORTE_DE_RED, incierto: true });
+    } finally {
+      globalThis.fetch = original;
     }
   });
 });

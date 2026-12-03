@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Alert,
   Box,
   Button,
   Container,
@@ -11,7 +12,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { IconBell, IconBellRinging, IconSearch } from '@tabler/icons-react';
+import { IconBell, IconBellRinging, IconConfetti, IconSearch } from '@tabler/icons-react';
 import { useState } from 'react';
 import { enviarJson } from '@/shared/red';
 import { paraBuscar } from '@/shared/utilidades/buscar';
@@ -75,6 +76,23 @@ export function CartaDeMesa({ codigo, carta }: Readonly<{ codigo: string; carta:
               Mesa {carta.mesa} · {carta.ambiente}
             </Text>
           </div>
+
+          {carta.promociones.length > 0 && (
+            <Alert
+              color="violet"
+              variant="light"
+              icon={<IconConfetti size={22} />}
+              title="Promociones de esta noche"
+            >
+              <Stack gap={2} component="ul" style={{ margin: 0, paddingLeft: 18 }}>
+                {carta.promociones.map((promocion) => (
+                  <Text component="li" key={promocion} size="lg">
+                    {promocion}
+                  </Text>
+                ))}
+              </Stack>
+            </Alert>
+          )}
 
           {carta.categorias.length === 0 ? (
             <Text>La carta todavía no tiene productos.</Text>

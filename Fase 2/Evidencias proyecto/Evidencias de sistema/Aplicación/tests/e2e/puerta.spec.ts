@@ -104,3 +104,44 @@ test('HU-37: el guardia sortea el premio del Salón entre los tickets de la noch
   await page.reload();
   await expect(page.getByRole('button', { name: 'Sortear el premio de Salón' })).toHaveCount(0);
 });
+
+test('HU-31: con la cámara, el RUN de la cédula se lee solo y se busca a la persona', async ({
+  page,
+}) => {
+  // El teléfono de la puerta: su cámara es un lienzo y su lector de códigos ve el QR de una cédula.
+  await page.addInitScript(() => {
+    const qr =
+      'https://portal.sidiv.registrocivil.cl/docstatus?RUN=17654329-9&type=CEDULA&serial=A1234567';
+    const lienzo = document.createElement('canvas');
+    lienzo.width = 320;
+    lienzo.height = 240;
+    // Una cámara entrega cuadros: el lienzo se repinta para que el video tenga qué mostrar.
+    const pincel = lienzo.getContext('2d')!;
+    setInterval(() => {
+      pincel.fillStyle = `hsl(${Date.now() % 360} 50% 50%)`;
+      pincel.fillRect(0, 0, 320, 240);
+    }, 100);
+    Object.assign(window, {
+      BarcodeDetector: class {
+        async detect() {
+          return [{ rawValue: qr }];
+        }
+      },
+    });
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      value: async () => lienzo.captureStream(5),
+    });
+  });
+  await entrarComo(page, 'guardia');
+  await page.getByRole('button', { name: 'Escanear cédula' }).click();
+  await expect(page.getByText('Persona nueva')).toBeVisible();
+  await expect(page.getByText('17.654.329-9')).toBeVisible();
+});
+
+test('HU-31: sin lector de códigos en el teléfono, el botón no aparece y se digita', async ({
+  page,
+}) => {
+  await entrarComo(page, 'guardia');
+  await expect(page.getByRole('textbox', { name: 'Documento' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Escanear cédula' })).toHaveCount(0);
+});

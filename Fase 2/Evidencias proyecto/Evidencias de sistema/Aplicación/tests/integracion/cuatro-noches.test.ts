@@ -1,4 +1,4 @@
-// Tres noches completas, de la programación al cierre (escenarios EV-01 a EV-06, EV-10 y EV-11, e
+// Cuatro noches completas, de la programación al cierre (escenarios EV-01 a EV-06, EV-10 y EV-11, e
 // indicadores de OE1 a OE4 del capítulo 5 del informe). Cada persona entra con su correo y su
 // contraseña, y cada operación arma el actor desde la sesión y el turno de la noche abierta, como
 // la aplicación en cada petición; después llama a los mismos servicios que las pantallas. Un libro
@@ -12,8 +12,12 @@
 //   barra, una mesa retirada y otra renumerada, una cuenta desactivada, una sesión vencida, un
 //   bloqueo por intentos fallidos, una carrera con el cierre y la anonimización de quien cumplió
 //   12 meses sin venir.
+// - Domingo: la noche de los errores. Se fuerza todo lo que podría romperse: dos aperturas, dos
+//   garzones abriendo la misma mesa, ocho cobros del mismo saldo, cuatro teléfonos registrando a la
+//   misma persona, veinte llamados seguidos, dos anulaciones y dos cierres a la vez, textos con
+//   inyección de SQL y etiquetas, montos fuera de rango, accesos indebidos y un precio absurdo.
 //
-// Las tres noches, los clientes frecuentes de la lista sin término entran gratis; el sábado la
+// Las cuatro noches, los clientes frecuentes de la lista sin término entran gratis; el sábado la
 // administración saca a una de la lista y sus entradas anteriores conservan con qué lista entró.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -30,6 +34,7 @@ import { regenerarCodigo } from '@/modules/local/servicios/qr';
 import { datosIntegrante, datosInvitacion, datosLista } from '@/modules/noche/esquemas';
 import { bitacora } from '@/modules/noche/servicios/bitacora';
 import * as detalles from '@/modules/noche/servicios/detalles';
+import { componerNota } from '@/modules/noche/nota';
 import * as listas from '@/modules/noche/servicios/listas';
 import * as noches from '@/modules/noche/servicios/noches';
 import * as turnos from '@/modules/noche/servicios/turnos';
@@ -39,6 +44,7 @@ import * as clientes from '@/modules/porteria/servicios/clientes';
 import * as puerta from '@/modules/porteria/servicios/puerta';
 import * as sorteo from '@/modules/porteria/servicios/sorteo';
 import type { TipoEstacion } from '@/modules/venta/cola';
+import { datosPago, datosPedido } from '@/modules/venta/esquemas';
 import {
   montoDeItems,
   partePorPersona,
@@ -63,6 +69,7 @@ const SIEMBRA = '2026-12-01';
 const JUEVES = '2026-12-03';
 const VIERNES = '2026-12-04';
 const SABADO = '2026-12-05';
+const DOMINGO = '2026-12-06';
 /** Exactamente un año antes del sábado: quien vino ese día y no volvió se anonimiza el sábado. */
 const HACE_UN_ANO = '2025-12-05';
 const PLAZO = 300_000;
@@ -899,7 +906,7 @@ const resumenes: Awaited<ReturnType<typeof comprobarNoche>>[] = [];
 
 // =============================================================================================
 
-describe('Tres noches completas, de la programación al cierre', () => {
+describe('Cuatro noches completas, de la programación al cierre', () => {
   afterAll(relojReal);
   beforeAll(async () => {
     // «Hoy» es el día de la siembra, antes del jueves: lo que se prepara no empieza en el pasado.
@@ -950,6 +957,11 @@ describe('Tres noches completas, de la programación al cierre', () => {
       precioEntrada: 5000,
     });
     await noches.programar(admin, { fecha: SABADO, nota: 'Sábado de cumbia', precioEntrada: 7000 });
+    await noches.programar(admin, {
+      fecha: DOMINGO,
+      nota: 'Domingo de salsa',
+      precioEntrada: 4000,
+    });
     await expect(
       noches.programar(admin, { fecha: JUEVES, nota: null, precioEntrada: 0 }),
     ).rejects.toThrow('Esa noche ya está programada');
@@ -2181,8 +2193,325 @@ describe('Tres noches completas, de la programación al cierre', () => {
       expect(resumen.contado).toBe(esperado + 1000);
       resumenes.push(resumen);
       await comprobarNocheCerrada(libro, salon[0]!, await codigoDe(await mesaDe('Salón', 1)));
+    },
+    PLAZO,
+  );
 
-      // Las tres noches, en una tabla para el informe.
+  // ===========================================================================================
+  it(
+    'Domingo: la noche de los errores, forzando carreras, datos hostiles y accesos indebidos',
+    async () => {
+      const azar = azarCon(29);
+      const libro = nuevoLibro(DOMINGO, 40_000, 4000);
+      const admin = await como('admin');
+
+      // --- Turnos: dos garzones en el Salón, uno en la Terraza y cuatro teléfonos en la puerta ---
+      await asignar(DOMINGO, 'garzon', 'garzon', 'Salón', true);
+      await asignar(DOMINGO, 'garzon2', 'garzon', 'Salón', true);
+      await asignar(DOMINGO, 'refuerzo1', 'garzon', 'Terraza', true);
+      await asignar(DOMINGO, 'barra', 'barman', 'Salón', true);
+      await asignar(DOMINGO, 'refuerzo3', 'barman', 'Terraza', true);
+      await asignar(DOMINGO, 'cocina', 'cocinero', null, true);
+      for (const clave of ['guardia', 'apoyo', 'refuerzo4', 'refuerzo5']) {
+        await asignar(DOMINGO, clave, 'guardia', null, true);
+      }
+      // Dos aperturas a la vez: solo una noche queda abierta (RN-02).
+      const aperturas = await Promise.allSettled([
+        noches.abrir(admin, DOMINGO, libro.fondo),
+        noches.abrir(admin, DOMINGO, libro.fondo),
+      ]);
+      expect(aperturas.filter((a) => a.status === 'fulfilled')).toHaveLength(1);
+
+      // --- Sesiones falsas o vacías no son nadie ---
+      expect(await actorDeToken('')).toBeNull();
+      expect(await actorDeToken('x'.repeat(5000))).toBeNull();
+      expect(await actorDeToken("' or '1'='1")).toBeNull();
+
+      // --- Accesos indebidos (RN-05, RN-14): cada uno se rechaza sin registrar nada ---
+      const salon3 = await mesaDe('Salón', 3);
+      await rechazada(libro, async () => cuentas.abrir(await como('guardia'), { mesaId: salon3 }));
+      await rechazada(libro, async () => cuentas.abrir(await como('cocina'), { mesaId: salon3 }));
+      await rechazada(libro, async () => cuentas.abrir(await como('sinturno'), { mesaId: salon3 }));
+      await rechazada(libro, () => abrirCuenta(libro, 'refuerzo1', 'Salón', { mesa: 4 }));
+      await rechazada(libro, async () => caja.cerrarNoche(await como('garzon'), DOMINGO));
+      await rechazada(libro, async () => caja.contar(await como('guardia'), 1, 'robo'));
+      await rechazada(libro, async () =>
+        catalogo.crearProducto(await como('barra'), {
+          nombre: 'Trago gratis',
+          precio: 1,
+          categoriaId: local.producto.get('Schop')!.categoriaId,
+          estacionId: null,
+        }),
+      );
+      await rechazada(libro, async () =>
+        personal.cambiarActivo(await como('garzon'), personaId('admin'), false),
+      );
+
+      // --- Dos garzones abren la misma mesa en el mismo instante: una sola cuenta (RN-06) ---
+      const [primera, segunda] = await Promise.all([
+        abrirCuenta(libro, 'garzon', 'Salón', { mesa: 3 }),
+        abrirCuenta(libro, 'garzon2', 'Salón', { mesa: 3 }),
+      ]);
+      expect(primera.numero).toBe(segunda.numero);
+      expect([primera.existente, segunda.existente].sort()).toEqual([false, true]);
+      const mesa3 = primera.numero;
+
+      // --- Datos hostiles: se guardan como texto, tal cual, y no rompen nada ---
+      const inyeccion = "'); drop table gesnoc.pedido; --";
+      const conEmoji = 'Sin hielo 🍋 «doble» <b>ya</b>';
+      const hostil = await enviarPedido(
+        libro,
+        'garzon',
+        mesa3,
+        [
+          ['Piscola', 2, inyeccion],
+          ['Mojito', 1, conEmoji],
+        ],
+        null,
+      );
+      const enLaBarra = (await colas.cola(await como('barra'), 'barra')).pendientes.find(
+        (c) => c.pedido === hostil.numero,
+      )!;
+      expect(enLaBarra.lineas.map((l) => l.nota).sort()).toEqual([conEmoji, inyeccion].sort());
+      expect(await cuantos('pedido', DOMINGO)).toBe(1); // la tabla sigue ahí
+      const dePie = await abrirCuenta(libro, 'garzon2', 'Salón', {
+        referencia: '<script>alert(1)</script>',
+      });
+      const conEtiqueta = await cuentas.detalleCuenta(await como('garzon2'), dePie.numero);
+      expect(JSON.stringify(conEtiqueta!.cuenta)).toContain('<script>alert(1)</script>');
+
+      // --- Lo que la pantalla no deja enviar, el servidor tampoco lo acepta (los esquemas) ---
+      const lineaBase = { productoId: local.producto.get('Schop')!.id, cantidad: 1, nota: '' };
+      const pedidoBase = { cuenta: mesa3, claveEnvio: randomUUID(), personas: null };
+      const malos = [
+        { ...pedidoBase, lineas: [] },
+        { ...pedidoBase, lineas: [{ ...lineaBase, cantidad: 0 }] },
+        { ...pedidoBase, lineas: [{ ...lineaBase, cantidad: 100 }] },
+        { ...pedidoBase, lineas: [{ ...lineaBase, cantidad: 1.5 }] },
+        { ...pedidoBase, lineas: [{ ...lineaBase, nota: 'x'.repeat(141) }] },
+        { ...pedidoBase, lineas: Array(51).fill(lineaBase) },
+        { ...pedidoBase, personas: 51, lineas: [lineaBase] },
+        { ...pedidoBase, claveEnvio: 'no-es-uuid', lineas: [lineaBase] },
+        { ...pedidoBase, cuenta: -1, lineas: [lineaBase] },
+        { ...pedidoBase, lineas: [{ ...lineaBase, productoId: 2 ** 31 }] },
+      ];
+      for (const datos of malos) expect(datosPedido.safeParse(datos).success).toBe(false);
+      const pagoBase = {
+        cuenta: mesa3,
+        claveEnvio: randomUUID(),
+        medio: 'efectivo',
+        monto: 1000,
+        propina: 0,
+      };
+      for (const datos of [
+        { ...pagoBase, monto: 0 },
+        { ...pagoBase, monto: -5000 },
+        { ...pagoBase, monto: '150.000' },
+        { ...pagoBase, monto: 1e12 },
+        { ...pagoBase, monto: Number.NaN },
+        { ...pagoBase, propina: -1 },
+        { ...pagoBase, medio: 'cripto' },
+      ]) {
+        expect(datosPago.safeParse(datos).success).toBe(false);
+      }
+      for (const documento of ['12.345.678-0', '', '1-1', "1'; drop--"]) {
+        expect(
+          datosEntrada.safeParse({
+            tipoDocumento: 'rut',
+            documento,
+            nombre: 'Ana',
+            apellido: 'Paz',
+            forma: 'efectivo',
+            monto: 4000,
+          }).success,
+        ).toBe(false);
+      }
+
+      // --- La misma clave de envío en otra cuenta no pasa por un reintento (RN-13) ---
+      const clave = randomUUID();
+      await enviarPedido(libro, 'garzon2', dePie.numero, [['Bebida', 1]], null, clave);
+      await expect(
+        enviarPedido(libro, 'garzon', mesa3, [['Bebida', 1]], null, clave),
+      ).rejects.toThrow('Esa clave de envío ya se usó en otro pedido');
+
+      // --- Un precio absurdo, pero válido, no tumba las cuentas: el tope de una cuenta ---
+      await catalogo.crearProducto(admin, {
+        nombre: 'Botella de colección',
+        precio: 100_000_000,
+        categoriaId: local.producto.get('Botella de vodka')!.categoriaId,
+        estacionId: null,
+      });
+      await leerLocal();
+      await expect(
+        enviarPedido(libro, 'garzon', mesa3, [['Botella de colección', 99]]),
+      ).rejects.toThrow(/supera el máximo/);
+      // La cuenta sigue respondiendo con lo que tenía.
+      const mesa3Antes = (await cuentas.detalleCuenta(await como('garzon'), mesa3))!;
+      expect(mesa3Antes.total).toBe(libro.consumo.get(mesa3));
+      await catalogo.cambiarProductoActivo(
+        admin,
+        local.producto.get('Botella de colección')!.id,
+        false,
+      );
+      await rechazada(
+        libro,
+        () => enviarPedido(libro, 'garzon', mesa3, [['Botella de colección', 1]]),
+        /ya no está disponible/,
+      );
+
+      // --- Dos anulaciones del mismo ítem a la vez: queda anulado una vez ---
+      const conError = await enviarPedido(libro, 'garzon', dePie.numero, [['Pisco sour', 2]]);
+      const detalle = (await cuentas.detalleCuenta(await como('garzon2'), dePie.numero))!;
+      const linea = detalle.pedidos
+        .find((p) => p.numero === conError.numero)!
+        .lineas.find((l) => l.producto === 'Pisco sour')!;
+      const anulaciones = await Promise.allSettled([
+        pedidos.anular(await como('garzon'), {
+          cuenta: dePie.numero,
+          pedido: conError.numero,
+          linea: linea.linea,
+        }),
+        pedidos.anular(await como('garzon2'), {
+          cuenta: dePie.numero,
+          pedido: conError.numero,
+          linea: linea.linea,
+        }),
+      ]);
+      expect(anulaciones.some((a) => a.status === 'fulfilled')).toBe(true);
+      libro.consumo.set(
+        dePie.numero,
+        libro.consumo.get(dePie.numero)! - linea.precioUnitario * linea.cantidad,
+      );
+      const trasAnular = (await cuentas.detalleCuenta(await como('garzon2'), dePie.numero))!;
+      expect(trasAnular.total).toBe(libro.consumo.get(dePie.numero));
+
+      // --- Ocho cobros del saldo completo al mismo tiempo: entra uno solo (RN-15, RN-18) ---
+      await enviarPedido(libro, 'garzon', mesa3, [['Tabla mixta', 1]], 4);
+      await rondaDeEstaciones(
+        libro,
+        [
+          ['barra', 'barra'],
+          ['cocina', 'cocina'],
+        ],
+        ['garzon', 'garzon2'],
+      );
+      const saldo = (await cuentas.detalleCuenta(await como('garzon'), mesa3))!.saldo;
+      const cobros = await Promise.allSettled(
+        Array.from({ length: 8 }, (_, i) =>
+          pagar(libro, i % 2 ? 'garzon' : 'garzon2', mesa3, 'efectivo', saldo),
+        ),
+      );
+      expect(cobros.filter((c) => c.status === 'fulfilled')).toHaveLength(1);
+      for (const fallido of cobros.filter((c) => c.status === 'rejected')) {
+        expect(String((fallido as PromiseRejectedResult).reason)).toMatch(
+          /La cuenta ya está cerrada|no tiene saldo/,
+        );
+      }
+      // Y una anulación tardía sobre la cuenta pagada no pasa.
+      await expect(
+        pedidos.anular(await como('garzon'), {
+          cuenta: mesa3,
+          pedido: hostil.numero,
+          linea: 1,
+        }),
+      ).rejects.toThrow(/cerrada|ya tiene pagos/);
+
+      // --- Cuatro teléfonos en la puerta registran a la misma persona a la vez: una entrada ---
+      const misma = visitante(azar, 30_000_001, 'efectivo');
+      const mismaVez = await Promise.all(
+        ['guardia', 'apoyo', 'refuerzo4', 'refuerzo5'].map((quien) =>
+          registrarEntrada(libro, quien, misma),
+        ),
+      );
+      expect(mismaVez.filter(({ hecho }) => !hecho.repetida)).toHaveLength(1);
+      expect(new Set(mismaVez.map(({ hecho }) => hecho.ticket)).size).toBe(1);
+      // Y 60 personas distintas entre los cuatro: tickets sin saltos ni repetidos (lo revisa el cierre).
+      const fila = Array.from({ length: 60 }, (_, i) =>
+        visitante(azar, 30_100_000 + i * 11, formaAlAzar(azar)),
+      );
+      await Promise.all(
+        ['guardia', 'apoyo', 'refuerzo4', 'refuerzo5'].map(async (quien, i) => {
+          for (const persona of fila.filter((_, j) => j % 4 === i)) {
+            await registrarEntrada(libro, quien, persona);
+          }
+        }),
+      );
+
+      // --- HU-41: la carta muestra las promociones de la noche, nunca la nota del equipo ---
+      await noches.editar(admin, {
+        fecha: DOMINGO,
+        nota: componerNota({
+          promociones: { cover: '01:00', mujeres: '00:30' },
+          otra: 'Llegar a las 21:30',
+        }),
+        precioEntrada: libro.precioEntrada,
+      });
+      const cartaConPromociones = await cartaDeMesa(await codigoDe(await mesaDe('Salón', 5)));
+      expect(cartaConPromociones!.promociones).toEqual([
+        'Cover hasta las 01:00',
+        'Mujeres gratis hasta las 00:30',
+      ]);
+      expect(JSON.stringify(cartaConPromociones)).not.toContain('21:30');
+
+      // --- Un cliente toca «Llamar al garzón» veinte veces seguidas: un solo llamado (RN-29) ---
+      const codigo = await codigoDe(await mesaDe('Salón', 5));
+      const insistentes = await Promise.allSettled(
+        Array.from({ length: 20 }, () => llamados.llamar(codigo)),
+      );
+      expect(insistentes.some((l) => l.status === 'fulfilled')).toBe(true);
+      expect(await cuantos('llamado', DOMINGO)).toBe(1);
+      libro.llamados += 1;
+      const avisados = (await colas.misComandas(await como('garzon2'))).llamados;
+      expect(avisados.map((l) => l.mesa)).toEqual([5]);
+      libro.llamadosBienAvisados += 1;
+      await llamados.atender(await como('garzon2'), avisados[0]!.numero);
+      await expect(llamados.llamar('no-es-un-codigo')).rejects.toThrow(llamados.CODIGO_SIN_CARTA);
+      await expect(llamados.llamar('x'.repeat(4000))).rejects.toThrow(llamados.CODIGO_SIN_CARTA);
+
+      // --- Un rato de noche normal en la Terraza, para que el cierre tenga de todo ---
+      const terraza = crearEquipo(
+        libro,
+        'refuerzo1',
+        'refuerzo3',
+        'Terraza',
+        [1, 2, 3],
+        azar,
+        new Set(),
+      );
+      await terraza.atender(30);
+      for (const cuenta of terraza.abiertas()) {
+        await cobrarCuenta(libro, 'refuerzo1', cuenta, 'saldo', azar);
+      }
+      await cobrarCuenta(libro, 'garzon2', dePie.numero, 2, azar, true);
+
+      // --- Cierre: con la caja sin cuadrar y sin nota no se cierra; dos cierres a la vez ---
+      await expect(caja.cerrarNoche(admin, DOMINGO)).rejects.toThrow(/sin confirmar|sin contar/);
+      await confirmarTodoElEfectivo(admin);
+      const esperado = esperadoSegunLibro(libro);
+      await expect(caja.contar(admin, esperado - 500, null)).rejects.toThrow(
+        /explica la diferencia/,
+      );
+      await expect(caja.contar(admin, esperado, null, esperado + 1)).rejects.toThrow(
+        /mientras contabas/,
+      );
+      await caja.contar(admin, esperado - 500, 'Faltan $500: un vuelto mal dado');
+      const cierres = await Promise.allSettled([
+        caja.cerrarNoche(admin, DOMINGO),
+        caja.cerrarNoche(admin, DOMINGO),
+      ]);
+      expect(cierres.filter((c) => c.status === 'fulfilled')).toHaveLength(1);
+      expect(
+        String((cierres.find((c) => c.status === 'rejected') as PromiseRejectedResult).reason),
+      ).toMatch('Esa noche no está abierta');
+
+      const resumen = await comprobarNoche(libro);
+      expect(resumen.contado).toBe(esperado - 500);
+      resumenes.push(resumen);
+      await comprobarNocheCerrada(libro, mesa3, codigo);
+      // Con la noche cerrada no hay promociones vigentes.
+      expect((await cartaDeMesa(codigo))!.promociones).toEqual([]);
+
+      // Las cuatro noches, en una tabla para el informe.
       console.table(resumenes);
     },
     PLAZO,

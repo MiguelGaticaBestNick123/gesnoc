@@ -127,6 +127,9 @@ quién entró, pero no lo recaudado. Cada lista tiene su vigencia: una noche (un
 `/admin/listas` y se ven en la página de cada noche en que valen; la entrada guarda con qué lista se
 reconoció a la persona, así sacarla después de la lista no borra cómo entró. Los invitados, los
 eventos y el premio del sorteo se preparan en la página de cada noche (`/admin/calendario/[fecha]`).
+En un teléfono con lector de códigos en el navegador (Chrome de Android), «Escanear cédula» abre la
+cámara y lee el RUN del QR de la cédula nueva o del código PDF417 de la antigua (HU-31,
+`src/modules/porteria/cedula.ts`); si el teléfono no lo tiene, el botón no aparece y se digita.
 
 La caja (`src/modules/caja/`, HU-26 a HU-29 y HU-12) confirma el efectivo de cada garzón, cierra
 cuentas con saldo, calcula el esperado con una sola función (RN-19) y exige una nota si el conteo no
@@ -142,8 +145,9 @@ cambia el número, las sillas, la forma, el tamaño y el giro. Agregar o retirar
 administración, porque cambia los códigos QR impresos. La portada de la administración (`/admin`) muestra las cifras
 reales de la noche, al día cada 3 segundos.
 
-La carta de cada mesa (`/carta/[token]`, HU-07 y HU-38 a HU-40) muestra los productos activos, con
-buscador, y permite llamar al garzón. El llamado aparece en todas sus pantallas y en el mapa hasta
+La carta de cada mesa (`/carta/[token]`, HU-07 y HU-38 a HU-41) muestra los productos activos, con
+buscador, las promociones de la noche abierta (solo las promociones de su nota, nunca la nota libre
+del equipo) y permite llamar al garzón. El llamado aparece en todas sus pantallas y en el mapa hasta
 que lo atiende. En la puerta, el guardia puede reportar a un cliente (HU-35, RN-30). Su historial
 aparece en cada búsqueda, por documento o por nombre (HU-36, RN-25).
 
@@ -161,11 +165,14 @@ Ninguna guarda datos propios: las dos se calculan de lo registrado (ADR-011).
 - `tests/integracion/`: los servicios reales contra PostgreSQL 17, con una prueba por cada regla que
   citan las historias. `restricciones.test.ts` escribe directo con el rol de la aplicación y
   comprueba que la base rechaza por sí sola lo que viola una regla (RNF-03).
-  `tres-noches.test.ts` simula tres noches completas, de la programación al cierre, con las sesiones
-  de cada persona:
+  `cuatro-noches.test.ts` simula cuatro noches completas, de la programación al cierre, con las
+  sesiones de cada persona:
   - un jueves tranquilo;
   - un viernes con 300 pedidos y 400 ingresos, cortes de red y una diferencia de caja;
-  - un sábado con imprevistos de personal y de configuración.
+  - un sábado con imprevistos de personal y de configuración;
+  - un domingo que intenta romper el sistema: operaciones simultáneas sobre la misma mesa, el mismo
+    saldo y la misma persona en la puerta, textos con inyección de SQL, montos fuera de rango,
+    accesos indebidos y un precio absurdo.
 
   Al cerrar cada noche compara lo registrado con un libro de control: los indicadores de OE1 a OE4
   y el arqueo.

@@ -50,12 +50,19 @@ export function useTiempoReal<T>(url: string, inicial: T): EnVivo<T> {
   const [datos, setDatos] = useState(inicial);
   const [fallos, setFallos] = useState(0);
   const enCurso = useRef(false);
+  // La dirección que muestra la pantalla ahora: al cambiar de ambiente o de estación, una respuesta
+  // de la anterior que llega tarde no debe pisar los datos de la nueva.
+  const vigente = useRef(url);
+  useEffect(() => {
+    vigente.current = url;
+  }, [url]);
 
   const actualizar = useCallback(async () => {
     if (enCurso.current || document.visibilityState !== 'visible') return;
     enCurso.current = true;
     try {
       const estado = await consultarEstado<T>(url);
+      if (url !== vigente.current) return;
       if (estado.sesionVencida) {
         window.location.reload();
         return;
