@@ -55,7 +55,7 @@ valor define la prioridad según el método MoSCoW: Debe (16 o más), Debería (
 | 29 | HU-27 | E5 | Cerrar una cuenta con saldo | 12 | Debería | 3 | S4 | Terminada |
 | 30 | HU-32 | E6 | Ver el estado de la puerta | 12 | Debería | 5 | S4 | Terminada |
 | 31 | HU-29 | E5 | Ver el resumen de la noche | 11 | Debería | 3 | S4 | Terminada |
-| 32 | HU-31 | E6 | Escanear la cédula | 14 | Debería | 2 | S5 | Fuera de alcance (declarada) |
+| 32 | HU-31 | E6 | Escanear la cédula | 14 | Debería | 2 | S5 | Terminada (1 de diciembre) |
 | 33 | HU-35 | E6 | Crear un reporte de cliente | 14 | Debería | 3 | S5 | Terminada |
 | 34 | HU-34 | E6 | Administrar la lista de invitados | 12 | Debería | 3 | S5 | Terminada |
 | 35 | HU-33 | E6 | Reconocer a los invitados en la puerta | 15 | Debería | 5 | S5 | Terminada |
@@ -64,7 +64,7 @@ valor define la prioridad según el método MoSCoW: Debe (16 o más), Debería (
 | 38 | HU-38 | E7 | Ver la carta desde el código QR | 14 | Debería | 3 | S5 | Terminada |
 | 39 | HU-39 | E7 | Llamar al garzón | 14 | Debería | 3 | S5 | Terminada |
 | 40 | HU-40 | E7 | Atender los llamados | 14 | Debería | 3 | S5 | Terminada |
-| 41 | HU-41 | E7 | Ver promociones en la carta | 4 | No en esta versión | 3 | – | No en esta versión |
+| 41 | HU-41 | E7 | Ver promociones en la carta | 4 | No en esta versión | 3 | – | Terminada (1 de diciembre) |
 
 La HU-04 quedó sin estimación en el informe de avance.
 
@@ -72,9 +72,12 @@ La HU-04 quedó sin estimación en el informe de avance.
 
 - **41 historias y 171 puntos.** 40 estaban planificadas para esta versión: la HU-41, ver
   promociones en la carta, quedó desde el sprint 0 para una versión posterior.
-- **39 de las 40 terminadas.** Quedó fuera la HU-31, escanear la cédula, porque depende de la
-  cámara de cada teléfono; se declaró. En la puerta, el RUT se digita y se valida su dígito
-  verificador.
+- **Las 41 terminadas.** Al 19 de noviembre iban 39 de las 40 planificadas: faltaba la HU-31,
+  escanear la cédula. El 1 de diciembre se terminaron la HU-31 y la HU-41:
+  - **HU-31:** «Escanear cédula» lee con la cámara el RUN del QR de la cédula nueva o del código de
+    barras de la antigua, con el lector de códigos del navegador (Chrome de Android). Si el teléfono
+    no lo tiene, el RUT se digita como antes y se valida su dígito verificador.
+  - **HU-41:** la carta muestra las promociones de la noche abierta, sin la nota interna del equipo.
 - **La construcción se concentró en las semanas 13 y 14**, con el plan rehecho por bloques. El
   detalle está en la carta Gantt de la presentación y del informe final.
 
