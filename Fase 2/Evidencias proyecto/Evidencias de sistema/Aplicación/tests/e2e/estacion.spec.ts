@@ -71,11 +71,15 @@ test('HU-17 a HU-19: cada estación recibe su parte en 5 s o menos y la barra la
   // Historial de comandas (pedido del Product Owner, 18 nov): la cocina ve el pedido completo, con
   // su hora, su mesa, quién lo tomó y en qué va la parte de cada estación.
   await cocina!.goto('/cocina/historial');
-  await cocina!.getByRole('combobox', { name: 'Estación' }).selectOption('todas');
   const enHistorial = cocina!.getByRole('article', { name: `Pedido ${numero}`, exact: true });
+  // Si se elige antes de que la página se hidrate (el servidor de desarrollo es lento), React vuelve
+  // a poner la estación de la cocina: se elige de nuevo hasta que se vea la parte de la barra.
+  await expect(async () => {
+    await cocina!.getByRole('combobox', { name: 'Estación' }).selectOption('todas');
+    await expect(enHistorial.getByText(/^Entregada \d{2}:\d{2}$/)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   await expect(enHistorial.getByText('Salón · Mesa 6 · 2 personas')).toBeVisible();
   await expect(enHistorial.getByText('Diego Soto', { exact: true })).toBeVisible();
-  await expect(enHistorial.getByText(/^Entregada \d{2}:\d{2}$/)).toBeVisible();
   await expect(enHistorial.getByText('En preparación')).toBeVisible();
 
   await Promise.all(contextos.map((c) => c.close()));
