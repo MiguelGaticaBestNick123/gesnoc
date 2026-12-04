@@ -371,7 +371,7 @@ export function EditorPlano({
                 </div>
                 <SimpleGrid cols={2} spacing="xs">
                   <NumberInput
-                    key={`${elegida.id}-${elegida.ancho}-${elegida.alto}`}
+                    key={`ancho-${elegida.id}-${elegida.ancho}-${elegida.alto}`}
                     label="Ancho"
                     defaultValue={elegida.ancho}
                     step={PASO}
@@ -392,7 +392,7 @@ export function EditorPlano({
                     }}
                   />
                   <NumberInput
-                    key={`${elegida.id}-${elegida.alto}-${elegida.ancho}`}
+                    key={`alto-${elegida.id}-${elegida.ancho}-${elegida.alto}`}
                     label="Alto"
                     defaultValue={elegida.alto}
                     step={PASO}
