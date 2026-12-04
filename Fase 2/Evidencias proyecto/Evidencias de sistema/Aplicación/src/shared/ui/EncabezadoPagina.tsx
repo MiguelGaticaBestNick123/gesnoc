@@ -17,7 +17,7 @@ export function EncabezadoPagina({ icono: Icono, titulo, descripcion, children }
   return (
     <Group justify="space-between" align="center" gap="sm">
       <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
-        <ThemeIcon size={44} radius="md" variant="light">
+        <ThemeIcon size={44} radius="md" variant="light" className="gn-medalla">
           <Icono size={24} stroke={1.7} />
         </ThemeIcon>
         <div style={{ minWidth: 0 }}>

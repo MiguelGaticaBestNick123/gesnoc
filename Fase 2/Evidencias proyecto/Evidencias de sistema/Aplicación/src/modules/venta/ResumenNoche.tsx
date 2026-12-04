@@ -4,6 +4,7 @@ import {
   Box,
   Card,
   Divider,
+  Grid,
   Group,
   Progress,
   SimpleGrid,
@@ -15,6 +16,8 @@ import {
   IconAlertTriangle,
   IconArmchair,
   IconCash,
+  IconChartArea,
+  IconChartDonut,
   IconChefHat,
   IconClipboardList,
   IconDoorEnter,
@@ -38,11 +41,18 @@ import { plural } from '@/shared/utilidades/texto';
 import { SinNocheAbierta } from '@/shared/ui/SinNocheAbierta';
 import { TituloTarjeta } from '@/shared/ui/TituloTarjeta';
 import { FilasDeEntradas } from '@/modules/porteria/FilasDeEntradas';
+import { DonaCategorias } from './DonaCategorias';
+import { VentasPorHora } from './VentasPorHora';
 
 // Portada de la administración: la noche en cifras reales, al día cada pocos segundos.
 export function ResumenNoche({ inicial }: Readonly<{ inicial: ResumenDeLaNoche }>) {
   const { datos, sinConexion } = useTiempoReal('/api/vivo/resumen', inicial);
   const { noche, cifras, cobros, puerta, ambientes, ultimos, masPedidos } = datos;
+  const { ventasPorHora, categorias } = datos;
+  const fuerte = ventasPorHora.reduce<(typeof ventasPorHora)[number] | null>(
+    (mejor, punto) => (mejor === null || punto.total > mejor.total ? punto : mejor),
+    null,
+  );
 
   return (
     <Stack gap="md">
@@ -88,6 +98,30 @@ export function ResumenNoche({ inicial }: Readonly<{ inicial: ResumenDeLaNoche }
             detalle="Comandas en barra y cocina"
           />
         </SimpleGrid>
+      )}
+
+      {noche && (
+        <Grid gap="md">
+          <Grid.Col span={{ base: 12, lg: 7 }}>
+            <Card withBorder padding="md" h="100%">
+              <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
+                <TituloTarjeta icono={IconChartArea}>Ventas por hora</TituloTarjeta>
+                {fuerte && fuerte.total > 0 && (
+                  <Text size="xs" c="dimmed" ta="right" mt={2}>
+                    Hora más fuerte: {fuerte.etiqueta}
+                  </Text>
+                )}
+              </Group>
+              <VentasPorHora puntos={ventasPorHora} />
+            </Card>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, lg: 5 }}>
+            <Card withBorder padding="md" h="100%">
+              <TituloTarjeta icono={IconChartDonut}>Ventas por categoría</TituloTarjeta>
+              <DonaCategorias filas={categorias} />
+            </Card>
+          </Grid.Col>
+        </Grid>
       )}
 
       <SimpleGrid cols={{ base: 1, md: 2, lg: cobros ? 3 : 2 }} spacing="md">

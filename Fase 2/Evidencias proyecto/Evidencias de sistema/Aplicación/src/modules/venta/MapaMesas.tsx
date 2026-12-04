@@ -3,8 +3,10 @@
 import {
   Alert,
   Badge,
+  Box,
   Button,
   Card,
+  CloseButton,
   Drawer,
   Group,
   Loader,
@@ -13,9 +15,17 @@ import {
   SimpleGrid,
   Stack,
   Text,
+  ThemeIcon,
+  Title,
 } from '@mantine/core';
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
-import { IconArmchair, IconArrowsMove, IconChevronRight, IconUserPlus } from '@tabler/icons-react';
+import {
+  IconArmchair,
+  IconArrowsMove,
+  IconChevronRight,
+  IconHandFinger,
+  IconUserPlus,
+} from '@tabler/icons-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -89,6 +99,21 @@ export function MapaMesas({ inicial }: Readonly<{ inicial: Mapa }>) {
     else setError(respuesta.error);
   }
 
+  const visor = (
+    <VisorPlano ancho={ambiente.planoAncho} alto={ambiente.planoAlto} pie={<LeyendaPlano />}>
+      {(escala) => (
+        <PlanoMesas
+          ancho={ambiente.planoAncho}
+          alto={ambiente.planoAlto}
+          mesas={dibujadas}
+          escala={escala}
+          seleccionada={mesaId}
+          alElegir={elegir}
+        />
+      )}
+    </VisorPlano>
+  );
+
   return (
     <Stack gap="md">
       <EncabezadoPagina
@@ -135,18 +160,52 @@ export function MapaMesas({ inicial }: Readonly<{ inicial: Mapa }>) {
       <AvisoConexion sinConexion={sinConexion} />
       {!datos.noche && <SinNocheAbierta detalle="Sin noche abierta no se pueden abrir cuentas." />}
 
-      <VisorPlano ancho={ambiente.planoAncho} alto={ambiente.planoAlto} pie={<LeyendaPlano />}>
-        {(escala) => (
-          <PlanoMesas
-            ancho={ambiente.planoAncho}
-            alto={ambiente.planoAlto}
-            mesas={dibujadas}
-            escala={escala}
-            seleccionada={mesaId}
-            alElegir={elegir}
-          />
-        )}
-      </VisorPlano>
+      {ancha ? (
+        // En escritorio, como la referencia de diseño: el plano y al lado el resumen de la mesa.
+        <Group align="flex-start" wrap="nowrap" gap="md">
+          <Box style={{ flex: 1, minWidth: 0 }}>{visor}</Box>
+          <Card
+            withBorder
+            padding="lg"
+            w={380}
+            className={seleccionada ? 'gn-destacada' : undefined}
+            style={{ flex: 'none', position: 'sticky', top: 72 }}
+          >
+            {seleccionada ? (
+              <Stack gap="md">
+                <Group justify="space-between" wrap="nowrap" align="flex-start">
+                  <Group gap="sm">
+                    <Title order={2} size="h2" className="gn-cifra">
+                      Mesa {seleccionada.numero}
+                    </Title>
+                    <EstadoMesa mesa={seleccionada} />
+                  </Group>
+                  <CloseButton onClick={() => elegir(null)} aria-label="Cerrar" />
+                </Group>
+                <PanelMesa
+                  mesa={seleccionada}
+                  hayNoche={Boolean(datos.noche)}
+                  abriendo={abriendo}
+                  error={error}
+                  alAbrir={() => void abrirCuenta(seleccionada)}
+                />
+              </Stack>
+            ) : (
+              <Stack gap="sm" align="center" py="xl" ta="center">
+                <ThemeIcon size={56} radius="xl" variant="light" className="gn-medalla">
+                  <IconHandFinger size={28} stroke={1.6} />
+                </ThemeIcon>
+                <Text fw={600}>Elige una mesa</Text>
+                <Text size="sm" c="dimmed">
+                  Toca una mesa del plano para abrir su cuenta o ver lo pedido y el total.
+                </Text>
+              </Stack>
+            )}
+          </Card>
+        </Group>
+      ) : (
+        visor
+      )}
 
       {datos.dePie.length > 0 && (
         <Stack gap="xs">
@@ -180,15 +239,15 @@ export function MapaMesas({ inicial }: Readonly<{ inicial: Mapa }>) {
         </Stack>
       )}
 
+      {/* En el teléfono, la mesa elegida se abre en una hoja que sube solo lo que necesita. */}
       <Drawer
-        opened={seleccionada !== undefined}
+        opened={!ancha && seleccionada !== undefined}
         onClose={() => elegir(null)}
-        position={ancha ? 'right' : 'bottom'}
-        size={ancha ? 400 : '85%'}
+        position="bottom"
+        size="85%"
         zIndex={400}
         radius="lg"
-        // En el teléfono es una hoja que sube solo lo que necesita su contenido.
-        styles={ancha ? undefined : hojaInferior}
+        styles={hojaInferior}
         title={
           seleccionada && (
             <Group gap="sm">
@@ -289,7 +348,7 @@ function PanelMesa({
       <LoPedido cuenta={mesa.cuenta} />
       <Group justify="space-between">
         <Text fw={600}>Total mesa</Text>
-        <Text fw={700} size="xl" c="violeta.3">
+        <Text fw={700} fz={28} c="violeta.3" className="gn-cifra">
           {formatearPesos(mesa.total)}
         </Text>
       </Group>
@@ -336,11 +395,16 @@ function PanelMesa({
 
 function Dato({ etiqueta, valor }: Readonly<{ etiqueta: string; valor: string }>) {
   return (
-    <Paper withBorder p="xs" radius="md" bg="dark.6">
+    <Paper
+      withBorder
+      p="xs"
+      radius="md"
+      style={{ background: 'rgb(255 255 255 / 0.03)', borderColor: 'var(--gn-borde-neutro)' }}
+    >
       <Text size="xs" c="dimmed">
         {etiqueta}
       </Text>
-      <Text fw={700} truncate>
+      <Text fw={700} size="lg" truncate className="gn-cifra">
         {valor}
       </Text>
     </Paper>

@@ -140,16 +140,28 @@ export async function ventasPorGarzon(fecha: string) {
   return [...filas];
 }
 
-/** Lo vendido por categoría del catálogo, con las unidades, de mayor a menor. */
+/**
+ * Lo vendido por categoría del catálogo, con las unidades, de mayor a menor. La posición es el lugar
+ * de la categoría en el catálogo (desde 1, en el orden en que se creó): de ella sale su color fijo en
+ * los gráficos, que así no cambia según cuánto vendió.
+ */
 export async function ventasPorCategoria(fecha: string) {
-  const filas = await db().execute<{ categoria: string; unidades: number; vendido: number }>(sql`
-    select c.nombre as categoria, sum(d.cantidad)::int as unidades,
+  const filas = await db().execute<{
+    categoria: string;
+    posicion: number;
+    unidades: number;
+    vendido: number;
+  }>(sql`
+    select c.nombre as categoria,
+           (select count(*) from gesnoc.categoria anterior where anterior.id <= c.id)::int
+             as posicion,
+           sum(d.cantidad)::int as unidades,
            sum(d.cantidad * d.precio_unitario)::int as vendido
     from gesnoc.detalle_pedido d
     join gesnoc.producto pr on pr.id = d.producto_id
     join gesnoc.categoria c on c.id = pr.categoria_id
     where d.fecha = ${fecha} and d.anulado_en is null
-    group by c.nombre
+    group by c.id, c.nombre
     order by vendido desc, c.nombre`);
   return [...filas];
 }

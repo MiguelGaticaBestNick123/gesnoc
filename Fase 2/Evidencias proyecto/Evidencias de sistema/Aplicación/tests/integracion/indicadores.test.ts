@@ -95,7 +95,9 @@ describe('panel de indicadores de la noche', () => {
     expect(detalle!.porGarzon).toEqual([
       { garzon: 'Diego Soto', pedidos: 1, vendido, propinas: 0 },
     ]);
-    expect(detalle!.porCategoria).toEqual([{ categoria: 'Tragos', unidades: 2, vendido }]);
+    expect(detalle!.porCategoria).toEqual([
+      { categoria: 'Tragos', posicion: 2, unidades: 2, vendido },
+    ]);
   });
 
   it('solo la administración ve los indicadores', async () => {

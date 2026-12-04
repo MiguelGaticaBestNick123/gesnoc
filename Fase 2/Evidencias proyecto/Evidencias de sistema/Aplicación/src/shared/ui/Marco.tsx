@@ -45,12 +45,13 @@ function Marca({ subtitulo }: Readonly<{ subtitulo: string }>) {
         radius="md"
         variant="gradient"
         gradient={{ from: 'violeta.4', to: 'violeta.8', deg: 135 }}
+        className="gn-medalla"
       >
         <IconMoonStars size={22} />
       </ThemeIcon>
       {/* En un teléfono angosto queda solo el ícono: el encabezado lleva el chat, la ayuda y salir. */}
       <Box visibleFrom="xs">
-        <Text fw={700} size="lg" lh={1.1}>
+        <Text fw={700} size="xl" lh={1.05} className="gn-cifra">
           GesNoc
         </Text>
         <Text size="xs" c="dimmed" lh={1.2}>
@@ -116,12 +117,7 @@ export function Marco({ puesto, esAdministrador, inicio, noche, children }: Read
       navbar={{ width: 264, breakpoint: 'sm', collapsed: { mobile: !abierto } }}
       padding="md"
     >
-      <AppShell.Header
-        style={{
-          background: 'var(--mantine-color-dark-8)',
-          borderColor: 'var(--mantine-color-dark-5)',
-        }}
-      >
+      <AppShell.Header className="gn-panel">
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="sm" wrap="nowrap">
             <Burger
@@ -202,12 +198,7 @@ export function Marco({ puesto, esAdministrador, inicio, noche, children }: Read
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar
-        style={{
-          background: 'var(--mantine-color-dark-8)',
-          borderColor: 'var(--mantine-color-dark-5)',
-        }}
-      >
+      <AppShell.Navbar className="gn-panel">
         <AppShell.Section hiddenFrom="sm" p="md" pb={0}>
           <EstadoNoche noche={noche} />
         </AppShell.Section>
@@ -261,9 +252,7 @@ export function Marco({ puesto, esAdministrador, inicio, noche, children }: Read
         </AppShell.Section>
       </AppShell.Navbar>
 
-      <AppShell.Main style={{ background: 'var(--mantine-color-dark-7)' }}>
-        {children}
-      </AppShell.Main>
+      <AppShell.Main className="gn-fondo-app">{children}</AppShell.Main>
     </AppShell>
   );
 }

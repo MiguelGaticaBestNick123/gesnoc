@@ -50,6 +50,14 @@ describe('resumen de la noche en la portada de la administración', () => {
     ]);
     expect(resumen.ultimos.map((p) => p.resumen)).toEqual(['3 × Schop', '2 × Mojito']);
     expect(resumen.masPedidos[0]).toEqual({ producto: 'Schop', unidades: 3, monto: 10500 });
+
+    // Los gráficos: por categoría, con su lugar en el catálogo para el color fijo, y por hora.
+    expect(resumen.categorias).toEqual([
+      { categoria: 'Tragos', posicion: 2, unidades: 2, vendido: 13000 },
+      { categoria: 'Cervezas', posicion: 1, unidades: 3, vendido: 10500 },
+    ]);
+    expect(resumen.ventasPorHora.reduce((suma, p) => suma + p.total, 0)).toBe(23500);
+    expect(resumen.ventasPorHora[0]!.etiqueta).toMatch(/^\d\d:00$/);
   });
 
   it('HU-24: lo cobrado por medio de pago, las propinas y el efectivo por confirmar', async () => {

@@ -26,15 +26,25 @@ export interface MesaDibujada extends Mesa {
 
 /** El llamado de la mesa: naranja, como el aviso que le llega al garzón. */
 const LLAMADO = '#fd7e14';
-// El brillo de la mesa que llama late; quien pidió reducir el movimiento lo ve fijo.
-const LATIDO = `
+/** Lo que espera más de 10 minutos: ámbar, como en la leyenda. */
+const ESPERA = '#f59f0b';
+// La mesa que llama late y suelta un anillo que se expande, como una onda; quien pidió reducir el
+// movimiento ve el brillo fijo, sin la onda.
+const ANIMACIONES = `
   .mesa-llamando { animation: mesa-latido 1.2s ease-in-out infinite; }
-  @keyframes mesa-latido { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-  @media (prefers-reduced-motion: reduce) { .mesa-llamando { animation: none; } }
+  .mesa-onda { transform-box: fill-box; transform-origin: center; animation: mesa-onda 1.6s ease-out infinite; }
+  @keyframes mesa-latido { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  @keyframes mesa-onda { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(1.45); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .mesa-llamando { animation: none; }
+    .mesa-onda { display: none; }
+  }
 `;
 
 interface Colores {
+  /** La cubierta de la mesa: degradado de `claro` (arriba) a `mesa` (abajo). */
   mesa: string;
+  claro: string;
   borde: string;
   silla: string;
   texto: string;
@@ -42,30 +52,49 @@ interface Colores {
 }
 
 const colores: Record<EstadoDibujo, Colores> = {
-  libre: { mesa: '#232336', borde: '#3f3f5c', silla: '#2c2c45', texto: '#cfcfe0', brillo: null },
+  libre: {
+    mesa: '#232337',
+    claro: '#30304a',
+    borde: '#46466a',
+    silla: '#2a2a42',
+    texto: '#d6d6e6',
+    brillo: null,
+  },
   ocupada: {
-    mesa: '#2d2361',
+    mesa: '#2a1f66',
+    claro: '#3f2e94',
     borde: '#8462ff',
-    silla: '#3b3075',
+    silla: '#33287a',
     texto: '#ffffff',
     brillo: '#8462ff',
   },
   lista: {
-    mesa: '#143826',
+    mesa: '#12382a',
+    claro: '#1b553d',
     borde: '#2fbf71',
-    silla: '#1d4a35',
+    silla: '#184733',
     texto: '#ffffff',
     brillo: '#2fbf71',
   },
-  neutra: { mesa: '#26263b', borde: '#57577c', silla: '#2e2e48', texto: '#e2e2ee', brillo: null },
+  neutra: {
+    mesa: '#26263c',
+    claro: '#34344f',
+    borde: '#5a5a80',
+    silla: '#2e2e48',
+    texto: '#e2e2ee',
+    brillo: null,
+  },
   invalida: {
     mesa: '#3b1c25',
+    claro: '#52262f',
     borde: '#fa5252',
     silla: '#4b2431',
     texto: '#ffffff',
     brillo: '#fa5252',
   },
 };
+
+const ESTADOS = Object.keys(colores) as EstadoDibujo[];
 
 export interface Edicion {
   alMover: (id: number, posX: number, posY: number) => void;
@@ -191,35 +220,84 @@ export function PlanoMesas({
   return (
     <svg
       ref={plano}
-      width={ancho2 * escala}
-      height={alto2 * escala}
+      // En píxeles enteros: con una fracción de más, el marco mostraba una barra de desplazamiento que
+      // a su vez cambiaba el espacio disponible.
+      width={Math.floor(ancho2 * escala)}
+      height={Math.floor(alto2 * escala)}
       viewBox={`${-MARGEN} ${-MARGEN} ${ancho2} ${alto2}`}
       style={{ display: 'block', fontFamily: 'var(--fuente-gesnoc), system-ui, sans-serif' }}
       role="group"
       aria-label="Plano de mesas"
     >
       <defs>
-        <pattern id={`${prefijo}-grilla`} width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#24243a" strokeWidth="1" />
+        {/* Piso: un punteado tenue, como un plano de arquitecto, y un resplandor al centro. */}
+        <pattern id={`${prefijo}-puntos`} width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="12" cy="12" r="1.3" fill="#2b2b45" />
         </pattern>
+        <radialGradient id={`${prefijo}-piso`} cx="50%" cy="35%" r="75%">
+          <stop offset="0%" stopColor="#1a1a2c" />
+          <stop offset="100%" stopColor="#10101b" />
+        </radialGradient>
+        {/* Relieve: una luz de arriba que se apaga hacia abajo, sobre mesas y sillas. */}
+        <linearGradient id={`${prefijo}-relieve`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.16" />
+          <stop offset="55%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        {ESTADOS.map((estado) => (
+          <linearGradient
+            key={estado}
+            id={`${prefijo}-cubierta-${estado}`}
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="1"
+          >
+            <stop offset="0%" stopColor={colores[estado].claro} />
+            <stop offset="100%" stopColor={colores[estado].mesa} />
+          </linearGradient>
+        ))}
+        <filter id={`${prefijo}-sombra`} x="-30%" y="-30%" width="160%" height="170%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3.5" floodColor="#000" floodOpacity="0.6" />
+        </filter>
         <filter id={`${prefijo}-brillo`} x="-60%" y="-60%" width="220%" height="220%">
           <feGaussianBlur stdDeviation="7" />
         </filter>
-        <style>{LATIDO}</style>
+        <style>{ANIMACIONES}</style>
       </defs>
 
-      {/* Piso y muros del ambiente. */}
-      <rect x={0} y={0} width={ancho} height={alto} rx={16} fill="#141422" />
-      <rect x={0} y={0} width={ancho} height={alto} rx={16} fill={`url(#${prefijo}-grilla)`} />
+      {/* Piso y muros del ambiente: un muro grueso con un filo de luz por dentro. */}
+      <rect x={0} y={0} width={ancho} height={alto} rx={16} fill={`url(#${prefijo}-piso)`} />
+      <rect x={0} y={0} width={ancho} height={alto} rx={16} fill={`url(#${prefijo}-puntos)`} />
       <rect
-        x={0}
-        y={0}
-        width={ancho}
-        height={alto}
-        rx={16}
+        x={-5}
+        y={-5}
+        width={ancho + 10}
+        height={alto + 10}
+        rx={20}
         fill="none"
-        stroke="#3a3a55"
-        strokeWidth={6}
+        stroke="#2a2a40"
+        strokeWidth={10}
+      />
+      <rect
+        x={-10}
+        y={-10}
+        width={ancho + 20}
+        height={alto + 20}
+        rx={24}
+        fill="none"
+        stroke="#3a3a58"
+        strokeWidth={1.5}
+      />
+      <rect
+        x={1}
+        y={1}
+        width={ancho - 2}
+        height={alto - 2}
+        rx={15}
+        fill="none"
+        stroke="#ffffff"
+        strokeOpacity={0.05}
+        strokeWidth={1.5}
       />
 
       {mesas.map((mesa) => {
@@ -227,20 +305,20 @@ export function PlanoMesas({
         const elegida = mesa.id === seleccionada;
         const redonda = mesa.forma === 'redonda';
         const borde = elegida ? '#d8ceff' : color.borde;
-        const tamanoNumero = Math.min(36, Math.max(14, Math.min(mesa.ancho, mesa.alto) * 0.42));
+        const tamanoNumero = Math.min(38, Math.max(15, Math.min(mesa.ancho, mesa.alto) * 0.46));
         const ladoX = Math.max(mesa.ancho + 44, toque);
         const ladoY = Math.max(mesa.alto + 44, toque);
         const lugar = enVivo?.id === mesa.id ? enVivo : mesa;
-        const cuerpo = (props: React.SVGProps<SVGElement>) =>
+        const cuerpo = (props: React.SVGProps<SVGElement>, inset = 0) =>
           redonda ? (
-            <circle r={mesa.ancho / 2} {...(props as React.SVGProps<SVGCircleElement>)} />
+            <circle r={mesa.ancho / 2 - inset} {...(props as React.SVGProps<SVGCircleElement>)} />
           ) : (
             <rect
-              x={-mesa.ancho / 2}
-              y={-mesa.alto / 2}
-              width={mesa.ancho}
-              height={mesa.alto}
-              rx={10}
+              x={-mesa.ancho / 2 + inset}
+              y={-mesa.alto / 2 + inset}
+              width={mesa.ancho - 2 * inset}
+              height={mesa.alto - 2 * inset}
+              rx={Math.max(4, 11 - inset)}
               {...(props as React.SVGProps<SVGRectElement>)}
             />
           );
@@ -272,47 +350,72 @@ export function PlanoMesas({
           >
             {/* Área de toque: al menos 44 px en pantalla aunque la mesa se vea chica (RNF-09). */}
             <rect x={-ladoX / 2} y={-ladoY / 2} width={ladoX} height={ladoY} fill="transparent" />
-            {sillasDe(mesa).map((silla, i) => (
-              <rect
-                key={i}
-                x={silla.x}
-                y={silla.y}
-                width={silla.ancho}
-                height={silla.alto}
-                rx={4}
-                fill={color.silla}
-                stroke={elegida ? '#d8ceff' : color.borde}
-                strokeOpacity={0.55}
-                strokeWidth={1.5}
-                transform={
-                  silla.rotacion
-                    ? `rotate(${silla.rotacion} ${silla.x + silla.ancho / 2} ${silla.y + silla.alto / 2})`
-                    : undefined
-                }
-              />
-            ))}
+            {/* Brillo del estado (o de la mesa elegida) por detrás de todo. */}
             {(color.brillo || elegida) &&
               !mesa.llamando &&
               cuerpo({
                 fill: 'none',
                 stroke: elegida ? '#b39dff' : (color.brillo ?? undefined),
-                strokeWidth: 10,
-                opacity: 0.7,
+                strokeWidth: elegida ? 14 : 10,
+                opacity: elegida ? 0.85 : 0.6,
                 filter: `url(#${prefijo}-brillo)`,
               })}
-            {/* La mesa que llama late en naranja: se ve desde lejos aunque esté libre. */}
+            {/* La mesa que llama late en naranja y suelta una onda: se ve desde lejos. */}
             {mesa.llamando && (
-              <g className="mesa-llamando">
-                {cuerpo({
-                  fill: 'none',
-                  stroke: LLAMADO,
-                  strokeWidth: 12,
-                  opacity: 0.85,
-                  filter: `url(#${prefijo}-brillo)`,
-                })}
-              </g>
+              <>
+                <g className="mesa-llamando">
+                  {cuerpo({
+                    fill: 'none',
+                    stroke: LLAMADO,
+                    strokeWidth: 12,
+                    opacity: 0.85,
+                    filter: `url(#${prefijo}-brillo)`,
+                  })}
+                </g>
+                <g className="mesa-onda" style={{ pointerEvents: 'none' }}>
+                  {cuerpo({ fill: 'none', stroke: LLAMADO, strokeWidth: 3 })}
+                </g>
+              </>
             )}
-            {cuerpo({ fill: color.mesa, stroke: borde, strokeWidth: elegida ? 4 : 2.5 })}
+            {/* Sillas y cubierta con sombra hacia abajo: así se despegan del piso. */}
+            <g filter={`url(#${prefijo}-sombra)`}>
+              {sillasDe(mesa).map((silla, i) => {
+                const giro = silla.rotacion
+                  ? `rotate(${silla.rotacion} ${silla.x + silla.ancho / 2} ${silla.y + silla.alto / 2})`
+                  : undefined;
+                return (
+                  <g key={i} transform={giro}>
+                    <rect
+                      x={silla.x}
+                      y={silla.y}
+                      width={silla.ancho}
+                      height={silla.alto}
+                      rx={4.5}
+                      fill={color.silla}
+                      stroke={elegida ? '#d8ceff' : color.borde}
+                      strokeOpacity={0.6}
+                      strokeWidth={1.5}
+                    />
+                    <rect
+                      x={silla.x + 1}
+                      y={silla.y + 1}
+                      width={silla.ancho - 2}
+                      height={silla.alto - 2}
+                      rx={3.5}
+                      fill={`url(#${prefijo}-relieve)`}
+                    />
+                  </g>
+                );
+              })}
+              {cuerpo({
+                fill: `url(#${prefijo}-cubierta-${mesa.estado})`,
+                stroke: borde,
+                strokeWidth: elegida ? 4 : 2.5,
+              })}
+            </g>
+            {/* Filo de luz por dentro del borde y reflejo de arriba: la cubierta se ve con volumen. */}
+            {cuerpo({ fill: `url(#${prefijo}-relieve)` }, 2)}
+            {cuerpo({ fill: 'none', stroke: '#ffffff', strokeOpacity: 0.09, strokeWidth: 1.5 }, 4)}
             <text
               textAnchor="middle"
               dominantBaseline="central"
@@ -320,7 +423,11 @@ export function PlanoMesas({
               fontWeight={700}
               fill={color.texto}
               transform={`rotate(${-mesa.rotacion})`}
-              style={{ pointerEvents: 'none', userSelect: 'none' }}
+              style={{
+                pointerEvents: 'none',
+                userSelect: 'none',
+                fontFamily: 'var(--gn-fuente-cifras)',
+              }}
             >
               {mesa.numero}
             </text>
@@ -329,13 +436,13 @@ export function PlanoMesas({
                 x={mesa.ancho / 2}
                 y={-mesa.alto / 2}
                 rotacion={mesa.rotacion}
-                color="#2fbf71"
+                color={colores.lista.borde}
               >
                 <path
                   d="M -5 0 L -1.5 3.5 L 5 -3.5"
                   fill="none"
-                  stroke="#fff"
-                  strokeWidth={2.4}
+                  stroke="#0b1f15"
+                  strokeWidth={2.6}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -360,7 +467,7 @@ export function PlanoMesas({
                 x={mesa.ancho / 2}
                 y={-mesa.alto / 2}
                 rotacion={mesa.rotacion}
-                color="#f59f0b"
+                color={ESPERA}
               >
                 <circle r={5.5} fill="none" stroke="#1b1b1b" strokeWidth={1.8} />
                 <path
@@ -415,7 +522,9 @@ function Insignia({
 }: Readonly<{ x: number; y: number; rotacion: number; color: string; children: React.ReactNode }>) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${-rotacion})`} style={{ pointerEvents: 'none' }}>
-      <circle r={11} fill={color} stroke="#141422" strokeWidth={2.5} />
+      <circle r={13} fill="#0d0d17" opacity={0.6} />
+      <circle r={11} fill={color} stroke="#0d0d17" strokeWidth={2.5} />
+      <circle r={8.5} fill="none" stroke="#ffffff" strokeOpacity={0.35} strokeWidth={1} />
       {children}
     </g>
   );
@@ -521,7 +630,7 @@ export function VisorPlano({ ancho, alto, children, pie }: Readonly<PropsVisor>)
               position: 'fixed',
               inset: 0,
               zIndex: 300,
-              background: 'var(--mantine-color-dark-8)',
+              background: 'var(--gn-fondo)',
               display: 'flex',
               flexDirection: 'column',
               padding: 12,
@@ -545,10 +654,12 @@ export function VisorPlano({ ancho, alto, children, pie }: Readonly<PropsVisor>)
         style={{
           flex: completa ? 1 : undefined,
           minHeight: 0,
-          overflow: 'auto',
+          // Ajustado a la pantalla, el plano cabe entero y no necesita barras; acercado, se desplaza.
+          overflow: zoom === 0 ? 'hidden' : 'auto',
           borderRadius: 'var(--mantine-radius-lg)',
-          background: 'var(--mantine-color-dark-8)',
-          border: '1px solid var(--mantine-color-dark-5)',
+          background: 'var(--gn-panel)',
+          border: '1px solid var(--gn-borde)',
+          boxShadow: 'var(--gn-sombra), inset 0 0 40px rgb(0 0 0 / 0.35)',
         }}
       >
         {width > 0 && (
@@ -585,20 +696,35 @@ function Control({
   );
 }
 
-/** Leyenda de colores bajo el plano del garzón. */
+/** Leyenda de colores bajo el plano del garzón: cada estado en su píldora, con un punto que brilla. */
 export function LeyendaPlano() {
   const items: [string, string][] = [
-    ['Libre', '#3f3f5c'],
-    ['Ocupada', '#8462ff'],
-    ['Lista para retirar', '#2fbf71'],
-    ['Espera de +10 min', '#f59f0b'],
+    ['Libre', '#6c6c92'],
+    ['Ocupada', colores.ocupada.borde],
+    ['Lista para retirar', colores.lista.borde],
+    ['Espera de +10 min', ESPERA],
     ['Llama al garzón', LLAMADO],
   ];
   return (
-    <Group gap="md" justify="center">
+    <Group gap={6} justify="center">
       {items.map(([texto, color]) => (
-        <Group key={texto} gap={6} wrap="nowrap">
-          <Box w={10} h={10} style={{ borderRadius: '50%', background: color }} />
+        <Group
+          key={texto}
+          gap={6}
+          wrap="nowrap"
+          px={10}
+          py={4}
+          style={{
+            borderRadius: 999,
+            background: 'var(--gn-superficie)',
+            border: '1px solid var(--gn-borde-neutro)',
+          }}
+        >
+          <Box
+            w={8}
+            h={8}
+            style={{ borderRadius: '50%', background: color, boxShadow: `0 0 6px ${color}` }}
+          />
           <Text size="xs" c="dimmed">
             {texto}
           </Text>

@@ -28,6 +28,7 @@ export function Cifra({
           radius="xl"
           variant="light"
           color={color}
+          className="gn-medalla"
           visibleFrom={compacta ? 'sm' : undefined}
         >
           <Icono size={26} stroke={1.7} />
@@ -36,7 +37,7 @@ export function Cifra({
           <Text size="sm" c="dimmed">
             {etiqueta}
           </Text>
-          <Text fw={700} fz={26} lh={1.15}>
+          <Text fw={700} fz={30} lh={1.1} className="gn-cifra">
             {valor}
           </Text>
           {detalle && (

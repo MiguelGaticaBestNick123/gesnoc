@@ -44,13 +44,18 @@ export const tema = createTheme({
   colors: { violeta, dark: noche },
   fontFamily: 'var(--fuente-gesnoc), system-ui, sans-serif',
   fontFamilyMonospace: 'ui-monospace, monospace',
-  headings: { fontFamily: 'var(--fuente-gesnoc), system-ui, sans-serif', fontWeight: '700' },
+  // Los títulos van en la versión condensada de Barlow, como en la referencia de diseño.
+  headings: {
+    fontFamily: 'var(--fuente-cifras), var(--fuente-gesnoc), system-ui, sans-serif',
+    fontWeight: '700',
+  },
   defaultRadius: 'md',
   radius: { sm: '8px', md: '10px', lg: '14px', xl: '20px' },
   components: {
     // Botones de al menos 44 px de alto para usarlos con una mano y con poca luz (RNF-09).
     Button: { defaultProps: { size: 'lg' } },
-    Card: { defaultProps: { radius: 'lg' } },
+    // Toda tarjeta lleva la superficie de la marca: degradado, borde de luz y sombra (marca.css).
+    Card: { defaultProps: { radius: 'lg' }, classNames: { root: 'gn-tarjeta' } },
     Paper: { defaultProps: { radius: 'lg' } },
     // La X de diálogos y hojas también mide 44 px y tiene nombre para el lector de pantalla.
     CloseButton: { defaultProps: { size: 'xl' } },

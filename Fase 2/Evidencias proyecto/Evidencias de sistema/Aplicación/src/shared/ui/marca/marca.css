@@ -1,0 +1,104 @@
+/*
+ * Tokens de la marca «noche premium» (plan de rediseño, fase 0). Tres niveles de superficie, un borde
+ * de luz violeta, sombras suaves y un color fijo por estado. Todo es CSS: nada se descarga aparte.
+ * Los colores de texto siguen siendo los del tema de Mantine, que ya cumplen el contraste AA sobre
+ * estas superficies (el texto atenuado, #9090a8, queda sobre 5:1 en la tarjeta más clara).
+ */
+:root {
+  /* Superficies, de la más honda a la más alta. */
+  --gn-fondo: #0d0d17;
+  --gn-panel: #11111c;
+  --gn-superficie: #171726;
+  --gn-superficie-alta: #1e1e31;
+
+  /* Bordes: casi invisibles en reposo, con luz en lo destacado. */
+  --gn-borde: rgb(132 98 255 / 0.14);
+  --gn-borde-luz: rgb(132 98 255 / 0.38);
+  --gn-borde-neutro: rgb(255 255 255 / 0.06);
+
+  /* Sombras: un filo de luz arriba y una sombra larga abajo, para despegar la tarjeta del fondo. */
+  --gn-sombra: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 10px 30px -18px rgb(0 0 0 / 0.9);
+  --gn-sombra-alta: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 18px 40px -20px rgb(0 0 0 / 0.95);
+  --gn-brillo: 0 0 0 1px var(--gn-borde-luz), 0 10px 30px -10px rgb(106 66 242 / 0.55);
+
+  /*
+   * Un color por estado, siempre acompañado de su ícono y su texto (nunca el color solo). Son los
+   * tonos 4 o 5 de Mantine, que se leen sobre el fondo de la noche.
+   */
+  --gn-estado-libre: var(--mantine-color-dark-2);
+  --gn-estado-ocupada: var(--mantine-color-violeta-4);
+  --gn-estado-lista: var(--mantine-color-green-5);
+  --gn-estado-espera: var(--mantine-color-yellow-5);
+  --gn-estado-llama: var(--mantine-color-orange-5);
+  --gn-estado-alerta: var(--mantine-color-red-5);
+
+  /* Cifras grandes: letra condensada con números del mismo ancho, para leer montos de un vistazo. */
+  --gn-fuente-cifras: var(--fuente-cifras), var(--fuente-gesnoc), system-ui, sans-serif;
+}
+
+/*
+ * El espacio de la barra de desplazamiento queda siempre reservado. Sin esto, en un computador con
+ * Windows el plano de mesas parpadeaba: al crecer aparecía la barra de la página, el ancho bajaba
+ * 15 px, el plano se achicaba, la barra desaparecía y el plano volvía a crecer, sin fin.
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* El fondo de toda la aplicación, también fuera del marco del personal (ingreso, carta). */
+:root[data-mantine-color-scheme='dark'] {
+  --mantine-color-body: var(--gn-fondo);
+}
+
+/* El área de trabajo: el fondo con un resplandor violeta muy tenue arriba, como la referencia. */
+.gn-fondo-app {
+  background:
+    radial-gradient(1100px 520px at 15% -12%, rgb(106 66 242 / 0.13), transparent 62%),
+    radial-gradient(900px 480px at 110% 0%, rgb(77 45 189 / 0.08), transparent 60%), var(--gn-fondo);
+}
+
+/* Barra superior y menú lateral: un nivel por sobre el fondo, con el borde de la marca. */
+.gn-panel {
+  --app-shell-border-color: var(--gn-borde-neutro);
+  background: var(--gn-panel);
+}
+
+/* Toda tarjeta: superficie con un degradado leve hacia abajo, borde de luz y sombra. */
+.gn-tarjeta {
+  --paper-border-color: var(--gn-borde);
+  background: linear-gradient(180deg, var(--gn-superficie-alta), var(--gn-superficie));
+  box-shadow: var(--gn-sombra);
+}
+
+/* Una tarjeta dentro de otra baja un nivel, para que no se vea todo igual. */
+.gn-tarjeta .gn-tarjeta {
+  background: rgb(255 255 255 / 0.025);
+  box-shadow: none;
+}
+
+/* Lo principal de la pantalla: borde violeta con brillo. */
+.gn-destacada {
+  --paper-border-color: var(--gn-borde-luz);
+  box-shadow: var(--gn-brillo);
+}
+
+.gn-cifra {
+  font-family: var(--gn-fuente-cifras);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Medallón de ícono: un círculo de color con un anillo de luz. */
+.gn-medalla {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 6px 18px -10px currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gn-tarjeta {
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+}

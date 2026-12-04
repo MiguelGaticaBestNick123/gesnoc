@@ -35,10 +35,10 @@
     "db:esquema": "drizzle-kit pull && node scripts/ajustar-esquema.mjs && prettier --write src/shared/db/esquema"
   },
   "dependencies": {
-    "@mantine/core": "^9.7.2",
-    "@mantine/hooks": "^9.7.2",
+    "@mantine/core": "^9.8.3",
+    "@mantine/hooks": "^9.8.3",
     "@node-rs/argon2": "^2.2.2",
-    "@tabler/icons-react": "^3.50.0",
+    "@tabler/icons-react": "^3.55.0",
     "drizzle-orm": "^0.45.4",
     "next": "^16.4.1",
     "postgres": "^3.4.9",
