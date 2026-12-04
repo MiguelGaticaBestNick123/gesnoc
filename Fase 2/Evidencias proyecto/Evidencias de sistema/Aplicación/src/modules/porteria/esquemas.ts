@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { MENSAJE_DOCUMENTO, normalizarDocumento } from '@/shared/utilidades/rut';
+import {
+  MENSAJE_DOCUMENTO,
+  normalizarDocumento,
+  prefijoDeDocumento,
+} from '@/shared/utilidades/rut';
 import { FORMAS_DE_ENTRADA } from './formas';
 import { TIPOS_DE_REPORTE } from './reportes';
 
@@ -81,6 +85,15 @@ export const datosBusquedaNombre = z.object({
     .min(2, 'Escribe al menos 2 letras del nombre o el apellido')
     .max(60, 'Admite hasta 60 caracteres'),
 });
+
+/** Lo que lleva escrito el guardia en el campo del documento, para sugerirle clientes conocidos. */
+export const datosSugerencia = z
+  .object({ tipoDocumento, texto: z.string().max(40) })
+  .transform(({ tipoDocumento: tipo, texto }) => ({
+    tipo,
+    prefijo: prefijoDeDocumento(tipo, texto),
+  }));
+export type DatosSugerencia = z.output<typeof datosSugerencia>;
 
 /** Corregir el nombre de la ficha de un cliente (la administración). */
 export const datosFicha = z

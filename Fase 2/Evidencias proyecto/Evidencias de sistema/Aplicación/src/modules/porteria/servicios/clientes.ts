@@ -5,7 +5,8 @@ import { exigir, type Actor } from '@/shared/autorizacion';
 import { db } from '@/shared/db/cliente';
 import { ErrorDeNegocio, traducir } from '@/shared/errores';
 import { paraBuscar } from '@/shared/utilidades/buscar';
-import type { DatosFicha, DatosReporte } from '../esquemas';
+import { MINIMO_PARA_SUGERIR } from '@/shared/utilidades/rut';
+import type { DatosFicha, DatosReporte, DatosSugerencia } from '../esquemas';
 import { formaDe } from '../formas';
 import * as clientes from '../repositorios/clientes';
 import * as puerta from '../repositorios/puerta';
@@ -79,6 +80,20 @@ export async function buscarClientes(actor: Actor, texto: string) {
   exigir(actor, 'guardia');
   return clientes.buscarPorNombre(paraBuscar(texto));
 }
+
+/**
+ * Mientras el guardia escribe el documento, los clientes conocidos que empiezan así, con su nombre
+ * (pedido del Product Owner, 4 de diciembre): a un cliente habitual se lo elige con un toque en vez
+ * de escribir el RUT completo. A lo más 6; RN-25: solo el guardia y la administración.
+ */
+export async function sugerirClientes(actor: Actor, datos: DatosSugerencia) {
+  exigir(actor, 'guardia');
+  if (datos.prefijo.length < MINIMO_PARA_SUGERIR) return [];
+  // La noche abierta, para marcar a quien ya entró; sin noche, nadie está adentro.
+  return clientes.sugerirPorDocumento(datos.tipo, datos.prefijo, (await fechaAbierta()) ?? null);
+}
+
+export type Sugerencia = Awaited<ReturnType<typeof sugerirClientes>>[number];
 
 /**
  * La administración corrige el nombre de una ficha (por ejemplo, un error al escribirlo en la

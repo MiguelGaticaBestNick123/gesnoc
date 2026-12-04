@@ -3,6 +3,7 @@ import {
   datosEntrada,
   datosFicha,
   datosReporte,
+  datosSugerencia,
   type DatosReporte,
 } from '@/modules/porteria/esquemas';
 import {
@@ -10,6 +11,7 @@ import {
   corregirFicha,
   historial,
   reportar,
+  sugerirClientes,
 } from '@/modules/porteria/servicios/clientes';
 import { buscar, registrar } from '@/modules/porteria/servicios/puerta';
 import { NoAutorizado } from '@/shared/errores';
@@ -138,6 +140,54 @@ describe('HU-35 y HU-36 con la noche abierta', () => {
     expect(await buscarClientes(guardia(), 'i%')).toEqual([]);
     await consultar`update gesnoc.cliente set documento = 'ANON' || id, nombre = 'Anónimo'`;
     expect(await buscarClientes(guardia(), 'mora')).toEqual([]);
+  });
+
+  it('mientras se escribe el documento sugiere a los clientes conocidos que empiezan así', async () => {
+    // Una clienta con un RUT que empieza igual pero que nunca entró, y un extranjero.
+    await consultar`
+      insert into gesnoc.cliente (documento, nombre, apellido)
+      values ('12398765-K', 'Ana', 'Lagos'), ('P1234567', 'Lucas', 'Moreira')`;
+    const sugerir = (tipoDocumento: 'rut' | 'extranjero', texto: string) =>
+      sugerirClientes(guardia(), datosSugerencia.parse({ tipoDocumento, texto }));
+    const documentos = async (tipoDocumento: 'rut' | 'extranjero', texto: string) =>
+      (await sugerir(tipoDocumento, texto)).map((cliente) => cliente.documento);
+
+    // Con menos de 3 caracteres calzan demasiados: no sugiere nada.
+    expect(await sugerir('rut', '12')).toEqual([]);
+    // Primero quien vino hace menos; cada uno con su nombre, sus visitas y si ya entró esta noche.
+    expect(await sugerir('rut', '12.3')).toEqual([
+      expect.objectContaining({ documento: RUT, nombre: 'Iván', visitas: 1, adentro: true }),
+      expect.objectContaining({
+        documento: '12398765-K',
+        nombre: 'Ana',
+        visitas: 0,
+        adentro: false,
+      }),
+    ]);
+    // Sin puntos ni guion, y también con el dígito verificador ya escrito.
+    expect(await documentos('rut', '1234')).toEqual([RUT]);
+    expect(await documentos('rut', '12.345.678-5')).toEqual([RUT]);
+    expect(await documentos('rut', '123456785')).toEqual([RUT]);
+    // Un RUT no sugiere pasaportes, ni un pasaporte sugiere RUT.
+    expect(await documentos('extranjero', 'p123')).toEqual(['P1234567']);
+    expect(await documentos('extranjero', '1234')).toEqual([]);
+
+    // RN-25: los anonimizados no aparecen, y los datos de los clientes son del guardia y la
+    // administración.
+    await consultar`update gesnoc.cliente set documento = 'ANON' || id where documento = 'P1234567'`;
+    expect(await sugerir('extranjero', 'ANON')).toEqual([]);
+    expect(
+      await sugerirClientes(
+        local.persona('admin'),
+        datosSugerencia.parse({ tipoDocumento: 'rut', texto: '1234' }),
+      ),
+    ).toHaveLength(1);
+    await expect(
+      sugerirClientes(
+        local.persona('garzon'),
+        datosSugerencia.parse({ tipoDocumento: 'rut', texto: '1234' }),
+      ),
+    ).rejects.toThrow(NoAutorizado);
   });
 
   it('la administración corrige el nombre de la ficha; el guardia no', async () => {

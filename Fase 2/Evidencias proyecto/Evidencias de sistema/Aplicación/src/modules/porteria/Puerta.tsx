@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   Card,
+  Combobox,
   Group,
   Modal,
   SegmentedControl,
@@ -16,6 +17,7 @@ import {
   TextInput,
   UnstyledButton,
   VisuallyHidden,
+  useCombobox,
 } from '@mantine/core';
 import {
   IconAlertTriangle,
@@ -35,13 +37,20 @@ import { AvisoConexion } from '@/shared/ui/AvisoConexion';
 import { EncabezadoPagina } from '@/shared/ui/EncabezadoPagina';
 import { formatearPesos } from '@/shared/utilidades/dinero';
 import { formatearHora, tituloDeFecha } from '@/shared/utilidades/fechas';
-import { formatearDocumento, normalizarRut, type TipoDocumento } from '@/shared/utilidades/rut';
+import {
+  formatearDocumento,
+  MINIMO_PARA_SUGERIR,
+  normalizarRut,
+  prefijoDeDocumento,
+  type TipoDocumento,
+} from '@/shared/utilidades/rut';
 import { FORMAS_DE_ENTRADA, formas, type FormaDeEntrada } from './formas';
 import { AvisoReportes, HistorialPorDocumento } from './HistorialCliente';
 import { ListaDeIngresos, TarjetaIngresos } from './Ingresos';
 import { LectorCedula } from './LectorCedula';
+import type { Sugerencia } from './servicios/clientes';
 import type { Busqueda, IngresoRegistrado, IngresosDeLaNoche } from './servicios/puerta';
-import { iniciales } from '@/shared/utilidades/texto';
+import { iniciales, plural } from '@/shared/utilidades/texto';
 import { SinNocheAbierta } from '@/shared/ui/SinNocheAbierta';
 
 interface Envio {
@@ -147,6 +156,39 @@ function BotonesDeEntrada({
   );
 }
 
+/** Una sugerencia del documento: nombre, RUT, visitas y, si corresponde, sus reportes o que ya entró. */
+function OpcionCliente({ cliente }: Readonly<{ cliente: Sugerencia }>) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" mih={36}>
+      <div style={{ minWidth: 0 }}>
+        <Text fw={600} truncate>
+          {cliente.nombre} {cliente.apellido}
+        </Text>
+        <Text size="xs" c="dimmed" truncate>
+          {formatearDocumento(cliente.documento)} ·{' '}
+          {cliente.visitas === 0 ? 'sin visitas' : plural(cliente.visitas, 'visita', 'visitas')}
+        </Text>
+      </div>
+      {cliente.adentro ? (
+        <Badge color="gray" variant="light" tt="none" style={{ flexShrink: 0 }}>
+          Ya entró
+        </Badge>
+      ) : (
+        cliente.reportes > 0 && (
+          <Badge
+            color={cliente.expulsado ? 'red' : 'yellow'}
+            variant="light"
+            tt="none"
+            style={{ flexShrink: 0 }}
+          >
+            {cliente.expulsado ? 'Expulsado' : plural(cliente.reportes, 'reporte', 'reportes')}
+          </Badge>
+        )
+      )}
+    </Group>
+  );
+}
+
 // La puerta (HU-30, HU-32 y HU-33, como las pidió el Product Owner el 12 nov): documento, buscar y
 // un toque para registrar la entrada como EF, RC, PN o gratis. El guardia ve quién entró, con hora,
 // ticket, nombre, RUT y forma, pero no lo recaudado: eso es de la administración.
@@ -161,6 +203,19 @@ export function Puerta({ inicial }: Readonly<{ inicial: IngresosDeLaNoche }>) {
   const [error, setError] = useState<string | null>(null);
   const [historialAbierto, setHistorialAbierto] = useState(false);
   const campo = useRef<HTMLInputElement>(null);
+  // Las sugerencias del documento, con el comienzo y el tipo que se pidieron: solo se muestran
+  // mientras el campo siga diciendo eso.
+  const [sugeridas, setSugeridas] = useState<{
+    tipo: TipoDocumento;
+    prefijo: string;
+    clientes: Sugerencia[];
+  } | null>(null);
+  const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
+  const prefijo = prefijoDeDocumento(tipoDocumento, documento);
+  const sugerencias =
+    paso.tipo === 'documento' && sugeridas?.tipo === tipoDocumento && sugeridas.prefijo === prefijo
+      ? sugeridas.clientes
+      : [];
 
   const reiniciar = () => {
     setDocumento('');
@@ -177,10 +232,32 @@ export function Puerta({ inicial }: Readonly<{ inicial: IngresosDeLaNoche }>) {
     if (paso.tipo === 'documento') campo.current?.focus();
   }, [paso.tipo]);
 
-  // Con la cédula leída por la cámara (HU-31) se busca ese RUT sin esperar a que se pinte el campo.
-  async function buscar(leido?: string) {
-    const valor = leido ?? documento;
-    const tipo = leido ? 'rut' : tipoDocumento;
+  // Pedido del Product Owner (4 de diciembre): mientras el guardia escribe el documento aparecen los
+  // clientes conocidos que empiezan así, con su nombre, y a uno habitual se lo elige con un toque.
+  // Se pide cuando deja de escribir un momento; una respuesta de un texto que ya cambió no se muestra.
+  useEffect(() => {
+    if (paso.tipo !== 'documento' || prefijo.length < MINIMO_PARA_SUGERIR) return;
+    let vigente = true;
+    const espera = setTimeout(async () => {
+      const respuesta = await enviarJson<Sugerencia[]>('/api/clientes/sugerir', {
+        tipoDocumento,
+        texto: prefijo,
+      });
+      if (vigente && respuesta.ok) {
+        setSugeridas({ tipo: tipoDocumento, prefijo, clientes: respuesta.datos });
+      }
+    }, 200);
+    return () => {
+      vigente = false;
+      clearTimeout(espera);
+    };
+  }, [prefijo, tipoDocumento, paso.tipo]);
+
+  // Con la cédula leída por la cámara (HU-31) o un cliente sugerido se busca ese documento sin
+  // esperar a que se pinte el campo.
+  async function buscar(leido?: { documento: string; tipo: TipoDocumento }) {
+    const valor = leido?.documento ?? documento;
+    const tipo = leido?.tipo ?? tipoDocumento;
     if (!valor.trim() || buscando) return;
     setError(null);
     setBuscando(true);
@@ -323,40 +400,65 @@ export function Puerta({ inicial }: Readonly<{ inicial: IngresosDeLaNoche }>) {
             <form
               onSubmit={(evento) => {
                 evento.preventDefault();
+                combobox.closeDropdown();
                 void buscar();
               }}
             >
               <Stack gap="xs">
-                <TextInput
-                  ref={campo}
-                  label="Documento"
-                  placeholder={tipoDocumento === 'rut' ? '12.345.678-5' : 'Letras y números'}
-                  value={documento}
-                  onChange={(evento) => {
-                    setDocumento(evento.currentTarget.value);
-                    if (paso.tipo !== 'documento') setPaso({ tipo: 'documento' });
+                <Combobox
+                  store={combobox}
+                  onOptionSubmit={(elegido) => {
+                    combobox.closeDropdown();
+                    setDocumento(formatearDocumento(elegido));
+                    void buscar({ documento: elegido, tipo: tipoDocumento });
                   }}
-                  inputMode={tipoDocumento === 'rut' ? 'numeric' : 'text'}
-                  autoComplete="off"
-                  size="lg"
-                  styles={{ input: { fontSize: 24, fontWeight: 700, letterSpacing: 1 } }}
-                  rightSectionWidth={56}
-                  rightSection={
-                    tipoDocumento === 'rut' && (
-                      <ActionIcon
-                        variant="light"
-                        size={44}
-                        onClick={() => {
-                          setDocumento((actual) => `${actual}K`);
-                          campo.current?.focus();
-                        }}
-                        aria-label="Agregar K"
-                      >
-                        <Text fw={800}>K</Text>
-                      </ActionIcon>
-                    )
-                  }
-                />
+                >
+                  <Combobox.Target>
+                    <TextInput
+                      ref={campo}
+                      label="Documento"
+                      placeholder={tipoDocumento === 'rut' ? '12.345.678-5' : 'Letras y números'}
+                      value={documento}
+                      onChange={(evento) => {
+                        setDocumento(evento.currentTarget.value);
+                        if (paso.tipo !== 'documento') setPaso({ tipo: 'documento' });
+                        combobox.openDropdown();
+                        combobox.resetSelectedOption();
+                      }}
+                      onFocus={() => combobox.openDropdown()}
+                      onBlur={() => combobox.closeDropdown()}
+                      inputMode={tipoDocumento === 'rut' ? 'numeric' : 'text'}
+                      autoComplete="off"
+                      size="lg"
+                      styles={{ input: { fontSize: 24, fontWeight: 700, letterSpacing: 1 } }}
+                      rightSectionWidth={56}
+                      rightSection={
+                        tipoDocumento === 'rut' && (
+                          <ActionIcon
+                            variant="light"
+                            size={44}
+                            onClick={() => {
+                              setDocumento((actual) => `${actual}K`);
+                              campo.current?.focus();
+                            }}
+                            aria-label="Agregar K"
+                          >
+                            <Text fw={800}>K</Text>
+                          </ActionIcon>
+                        )
+                      }
+                    />
+                  </Combobox.Target>
+                  <Combobox.Dropdown hidden={sugerencias.length === 0}>
+                    <Combobox.Options aria-label="Clientes conocidos">
+                      {sugerencias.map((cliente) => (
+                        <Combobox.Option key={cliente.documento} value={cliente.documento}>
+                          <OpcionCliente cliente={cliente} />
+                        </Combobox.Option>
+                      ))}
+                    </Combobox.Options>
+                  </Combobox.Dropdown>
+                </Combobox>
                 <Button
                   type="submit"
                   size="lg"
@@ -370,7 +472,7 @@ export function Puerta({ inicial }: Readonly<{ inicial: IngresosDeLaNoche }>) {
                   alLeer={(rut) => {
                     setTipoDocumento('rut');
                     setDocumento(formatearDocumento(rut));
-                    void buscar(rut);
+                    void buscar({ documento: rut, tipo: 'rut' });
                   }}
                 />
               </Stack>

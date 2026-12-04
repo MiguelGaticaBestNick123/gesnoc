@@ -7,6 +7,8 @@ import {
   normalizarDocumento,
   normalizarExtranjero,
   normalizarRut,
+  prefijoDeDocumento,
+  tipoDeDocumentoGuardado,
 } from '@/shared/utilidades/rut';
 
 describe('RUT (RN-21)', () => {
@@ -171,5 +173,20 @@ describe('detalles de la noche', () => {
     expect(datosPremio.safeParse({ fecha, ambienteId: '1', items: 'no es json' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('el documento mientras se escribe en la puerta', () => {
+  it('deja solo letras y números, como se compara con las fichas', () => {
+    expect(prefijoDeDocumento('rut', '15.678')).toBe('15678');
+    expect(prefijoDeDocumento('rut', '16.543.210-k')).toBe('16543210K');
+    expect(prefijoDeDocumento('rut', '0015')).toBe('15');
+    expect(prefijoDeDocumento('extranjero', 'fx-447 12')).toBe('FX44712');
+  });
+
+  it('el tipo de una ficha guardada sale del guion, sin adivinarlo', () => {
+    expect(tipoDeDocumentoGuardado('15678234-3')).toBe('rut');
+    // Un pasaporte de solo números parece un RUT, pero se guardó sin guion.
+    expect(tipoDeDocumentoGuardado('156782343')).toBe('extranjero');
   });
 });

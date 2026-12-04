@@ -44,6 +44,26 @@ export function normalizarDocumento(tipo: TipoDocumento, texto: string): string 
   return tipo === 'rut' ? normalizarRut(texto) : normalizarExtranjero(texto);
 }
 
+/**
+ * El tipo de un documento ya guardado, sin adivinarlo (RN-21): el RUT se guarda con guion y el
+ * documento extranjero sin signos. Un pasaporte de solo números puede parecer un RUT válido, y
+ * leerlo como RUT abriría la ficha de otra persona.
+ */
+export const tipoDeDocumentoGuardado = (documento: string): TipoDocumento =>
+  documento.includes('-') ? 'rut' : 'extranjero';
+
+/** Desde cuántos caracteres del documento se sugieren clientes: con menos calzan demasiados. */
+export const MINIMO_PARA_SUGERIR = 3;
+
+/**
+ * El comienzo de un documento tal como lo va escribiendo el guardia, sin puntos, guion ni espacios
+ * («15.678» → «15678»), para sugerir a los clientes conocidos que empiezan así.
+ */
+export function prefijoDeDocumento(tipo: TipoDocumento, texto: string): string {
+  const limpio = texto.toUpperCase().replace(tipo === 'rut' ? /[^0-9K]/g : /[^0-9A-Z]/g, '');
+  return tipo === 'rut' ? limpio.replace(/^0+/, '') : limpio;
+}
+
 /** Para mostrar: el RUT con puntos («12.345.678-5»); un documento extranjero, tal cual. */
 export function formatearDocumento(documento: string): string {
   const [cuerpo, verificador] = documento.split('-');
