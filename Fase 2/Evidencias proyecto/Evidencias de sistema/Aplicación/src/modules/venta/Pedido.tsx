@@ -18,7 +18,7 @@ import {
   VisuallyHidden,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconMinus, IconNote, IconPlus, IconSearch } from '@tabler/icons-react';
+import { IconMapPin, IconMinus, IconNote, IconPlus, IconSearch } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
@@ -42,6 +42,31 @@ import { useConfirmar } from '@/shared/ui/Confirmacion';
 import { hojaInferior } from '@/shared/ui/hoja';
 
 const SIN_CONFIRMAR = 'Este pedido quedó sin confirmar. Reintenta: no se duplica.';
+
+type OtraBarra = NonNullable<PantallaPedido['productos'][number]['otraBarra']>;
+
+/**
+ * La marca de lo que prepara la barra de otro ambiente (pedido del Product Owner, 4 de diciembre):
+ * en la Terraza, la coctelería se hace en el Salón y el garzón la retira allá. Muestra el ambiente;
+ * el lector de pantalla oye la estación completa.
+ */
+function MarcaOtraBarra({ barra }: Readonly<{ barra: OtraBarra }>) {
+  return (
+    <Badge
+      color="cyan"
+      variant="light"
+      size="sm"
+      px={6}
+      tt="none"
+      leftSection={<IconMapPin size={12} stroke={2.2} aria-hidden />}
+      title={`Se prepara en ${barra.estacion}`}
+      style={{ flexShrink: 0 }}
+    >
+      <span aria-hidden>{barra.ambiente}</span>
+      <VisuallyHidden>, se prepara en {barra.estacion}</VisuallyHidden>
+    </Badge>
+  );
+}
 
 const unir = (nombres: string[]) =>
   nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : nombres[0];
@@ -85,6 +110,7 @@ export function Pedido({ pantalla }: Readonly<{ pantalla: PantallaPedido }>) {
     0,
   );
   const hayComida = borrador.lineas.some((linea) => porId.get(linea.productoId)?.paraCocina);
+  const hayOtraBarra = productos.some((p) => p.otraBarra);
   const cantidadDe = (id: number) =>
     borrador.lineas.find((linea) => linea.productoId === id)?.cantidad ?? 0;
 
@@ -223,6 +249,17 @@ export function Pedido({ pantalla }: Readonly<{ pantalla: PantallaPedido }>) {
         </Group>
       </ScrollArea>
 
+      {hayOtraBarra && (
+        <Group gap={6} wrap="nowrap" c="dimmed">
+          <IconMapPin
+            size={14}
+            color="var(--mantine-color-cyan-4)"
+            aria-hidden
+            style={{ flexShrink: 0 }}
+          />
+          <Text size="xs">Lo marcado se prepara en la barra de otro ambiente: retíralo allá.</Text>
+        </Group>
+      )}
       <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="xs">
         {visibles.map((producto) => {
           const cantidad = cantidadDe(producto.id);
@@ -251,11 +288,14 @@ export function Pedido({ pantalla }: Readonly<{ pantalla: PantallaPedido }>) {
                   </Text>
                   {cantidad > 0 && <Badge>{cantidad}</Badge>}
                 </Group>
-                <Text size="sm" c="dimmed">
-                  {producto.sinDestino
-                    ? 'Sin barra en este ambiente'
-                    : formatearPesos(producto.precio)}
-                </Text>
+                <Group justify="space-between" wrap="nowrap" gap={4}>
+                  <Text size="sm" c="dimmed">
+                    {producto.sinDestino
+                      ? 'Sin barra en este ambiente'
+                      : formatearPesos(producto.precio)}
+                  </Text>
+                  {producto.otraBarra && <MarcaOtraBarra barra={producto.otraBarra} />}
+                </Group>
               </Paper>
             </UnstyledButton>
           );
@@ -325,9 +365,12 @@ export function Pedido({ pantalla }: Readonly<{ pantalla: PantallaPedido }>) {
                     <Text fw={600} truncate>
                       {nombre}
                     </Text>
-                    <Text size="sm" c="dimmed">
-                      {formatearPesos((producto?.precio ?? 0) * linea.cantidad)}
-                    </Text>
+                    <Group gap={6} wrap="nowrap">
+                      <Text size="sm" c="dimmed">
+                        {formatearPesos((producto?.precio ?? 0) * linea.cantidad)}
+                      </Text>
+                      {producto?.otraBarra && <MarcaOtraBarra barra={producto.otraBarra} />}
+                    </Group>
                   </div>
                   <Group gap={4} wrap="nowrap">
                     <ActionIcon

@@ -2,6 +2,7 @@ import 'server-only';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { db, type Conexion, type Transaccion } from '@/shared/db/cliente';
 import {
+  ambiente,
   categoria,
   comanda,
   detallePedido,
@@ -38,6 +39,7 @@ export const productosPorId = (tx: Transaccion, ids: number[]) =>
     .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
     .where(inArray(producto.id, ids));
 
+/** Las estaciones con el nombre de su ambiente: la barra de la Terraza dice «Terraza». */
 export const estaciones = () =>
   db()
     .select({
@@ -45,8 +47,10 @@ export const estaciones = () =>
       nombre: estacion.nombre,
       tipo: estacion.tipo,
       ambienteId: estacion.ambienteId,
+      ambiente: ambiente.nombre,
     })
-    .from(estacion);
+    .from(estacion)
+    .leftJoin(ambiente, eq(ambiente.id, estacion.ambienteId));
 
 export const estacionesPorId = (tx: Transaccion, ids: number[]) =>
   tx

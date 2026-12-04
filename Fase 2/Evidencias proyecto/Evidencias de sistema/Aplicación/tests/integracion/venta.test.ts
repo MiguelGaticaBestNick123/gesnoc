@@ -160,6 +160,24 @@ describe('HU-15 catálogo para armar el pedido', () => {
     expect(mojito).toMatchObject({ paraCocina: false, sinDestino: false });
   });
 
+  it('marca lo que prepara la barra de otro ambiente, como la coctelería en la Terraza', async () => {
+    // Pedido del Product Owner (4 de diciembre): el garzón de la Terraza retira esos en el Salón.
+    const garzon2 = local.persona('garzon2');
+    await abrir(garzon2, { mesaId: local.mesa(local.terraza, 1) });
+    const terraza = await pantallaPedido(garzon2, 1);
+    const otraBarra = (nombre: string) =>
+      terraza!.productos.find((p) => p.nombre === nombre)!.otraBarra;
+    expect(otraBarra('Mojito')).toEqual({ estacion: 'Barra Salón', ambiente: 'Salón' });
+    expect(otraBarra('Ron con bebida')).toBeNull();
+    expect(otraBarra('Schop')).toBeNull();
+    expect(otraBarra('Papas fritas')).toBeNull(); // la cocina es de todo el local
+
+    const garzon = local.persona('garzon');
+    await abrir(garzon, { mesaId: local.mesa(local.salon, 1) });
+    const salon = await pantallaPedido(garzon, 2);
+    expect(salon!.productos.filter((p) => p.otraBarra)).toEqual([]);
+  });
+
   it('un producto inactivo no se ofrece (HU-06 CA3)', async () => {
     const garzon = local.persona('garzon');
     await consultar`update gesnoc.producto set activo = false where nombre = 'Mojito'`;
@@ -220,9 +238,9 @@ describe('HU-16 enviar el pedido', () => {
     expect(enviado.estaciones).toEqual(['Barra Terraza']);
   });
 
-  it('los tragos van a la barra principal aunque los pidan en la Terraza (RN-10)', async () => {
-    // Lo vio el Product Owner en la presentación: un trago de la Terraza le llegaba a la barra 2,
-    // cuyo barman no prepara tragos. La coctelería es de la barra del Salón (categoría fija).
+  it('la coctelería va a la barra principal aunque la pidan en la Terraza (RN-10)', async () => {
+    // Lo vio el Product Owner en la presentación: un mojito de la Terraza le llegaba a la barra 2,
+    // cuyo barman no prepara coctelería. La coctelería es de la barra del Salón (categoría fija).
     const garzon2 = local.persona('garzon2');
     await abrir(garzon2, { mesaId: local.mesa(local.terraza, 1) });
     const enviado = await enviar(
@@ -230,6 +248,23 @@ describe('HU-16 enviar el pedido', () => {
       pedido(2, [linea(local.producto('Mojito')), linea(local.producto('Schop'))]),
     );
     expect(enviado.estaciones).toEqual(['Barra Salón', 'Barra Terraza']);
+  });
+
+  it('un trago simple lo sirve la barra del ambiente de la cuenta (RN-10)', async () => {
+    // Corrección del Product Owner (4 de diciembre): un ron con bebida o una piscola los hace
+    // cualquier barman; solo la coctelería (jugos, pulpa, menta, hierbas) va al Salón.
+    const garzon2 = local.persona('garzon2');
+    await abrir(garzon2, { mesaId: local.mesa(local.terraza, 1) });
+    const enviado = await enviar(
+      garzon2,
+      pedido(2, [linea(local.producto('Ron con bebida')), linea(local.producto('Piscola'))]),
+    );
+    expect(enviado.estaciones).toEqual(['Barra Terraza']);
+    const enSalon = await enviar(
+      garzon,
+      pedido(1, [linea(local.producto('Ron con bebida')), linea(local.producto('Pisco sour'))]),
+    );
+    expect(enSalon.estaciones).toEqual(['Barra Salón']);
   });
 
   it('un producto con estación propia manda sobre la regla de su categoría (RN-10)', async () => {

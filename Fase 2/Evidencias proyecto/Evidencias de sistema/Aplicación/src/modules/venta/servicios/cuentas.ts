@@ -98,18 +98,25 @@ export async function pantallaPedido(actor: Actor, numero: number) {
 
   const [productos, todas] = await Promise.all([productosActivos(), estaciones()]);
   const barra = todas.find((e) => e.tipo === 'barra' && e.ambienteId === cuenta.ambienteId);
-  const tipoDe = new Map(todas.map((e) => [e.id, e.tipo]));
+  const estacionPorId = new Map(todas.map((e) => [e.id, e]));
 
   const catalogo = productos.map((producto) => {
     const destino = estacionDestino(producto, barra?.id ?? null);
+    const estacion = destino === null ? undefined : estacionPorId.get(destino);
     return {
       id: producto.id,
       nombre: producto.nombre,
       precio: producto.precio,
       categoriaId: producto.categoriaId,
       // RN-12: el teléfono pide el número de personas cuando hay algo para la cocina.
-      paraCocina: destino !== null && tipoDe.get(destino) === 'cocina',
+      paraCocina: estacion?.tipo === 'cocina',
       sinDestino: destino === null,
+      // Pedido del Product Owner (4 de diciembre): lo que prepara la barra de otro ambiente, como la
+      // coctelería pedida en la Terraza, se marca, porque el garzón lo retira allá.
+      otraBarra:
+        estacion?.tipo === 'barra' && estacion.ambienteId !== cuenta.ambienteId
+          ? { estacion: estacion.nombre, ambiente: estacion.ambiente ?? estacion.nombre }
+          : null,
     };
   });
   const categorias = [...new Map(productos.map((p) => [p.categoriaId, p.categoria]))].map(
