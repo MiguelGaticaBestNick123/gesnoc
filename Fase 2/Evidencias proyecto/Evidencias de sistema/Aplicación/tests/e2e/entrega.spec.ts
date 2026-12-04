@@ -19,7 +19,8 @@ test('HU-22 y HU-23: el detalle suma lo vigente y un ítem anulado se ve tachado
   const { contexto, barra } = await barmanDeTerraza(browser);
   await entrarComo(page, 'garzon2');
   await abrirMesa(page, 2);
-  await agregar(page, 'Piscola');
+  // Cerveza y bebida: van a la barra del ambiente. Un trago iría a la del Salón (RN-10).
+  await agregar(page, 'Schop');
   await agregar(page, 'Bebida');
   await enviar(page);
   const enviado = page.getByText(/^Pedido \d+ enviado a Barra Terraza$/);
@@ -29,19 +30,19 @@ test('HU-22 y HU-23: el detalle suma lo vigente y un ítem anulado se ve tachado
   // HU-23 CA1: el detalle con el total, lo pagado y el saldo.
   await page.getByRole('link', { name: 'Cuenta', exact: true }).click();
   await expect(page).toHaveURL(/\/detalle$/);
-  await expect(page.getByRole('group', { name: 'Total: $8.500' })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Saldo: $8.500' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Total: $6.000' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Saldo: $6.000' })).toBeVisible();
 
   // HU-22: anular pide confirmación, deja autor y hora, y el anulado no suma (HU-23 CA2).
   await page.getByRole('button', { name: `Anular 1 × Bebida del pedido ${numero}` }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Anular' }).click();
-  await expect(page.getByRole('group', { name: 'Total: $6.000' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Total: $3.500' })).toBeVisible();
   await expect(page.getByText(/^Anulado por Paula Vera a las \d\d:\d\d$/)).toBeVisible();
 
   // CA2: la barra lo ve tachado y sigue preparando el resto.
   const comanda = barra.getByRole('article', { name: `Pedido ${numero}`, exact: true });
   await expect(comanda.getByText('1 × Bebida (anulado)')).toBeVisible({ timeout: 5000 });
-  await expect(comanda.getByText('1 × Piscola', { exact: true })).toBeVisible();
+  await expect(comanda.getByText('1 × Schop', { exact: true })).toBeVisible();
   await contexto.close();
 });
 

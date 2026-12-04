@@ -13,7 +13,10 @@ beforeEach(async () => {
   local = await prepararNoche();
 });
 
-/** Un pedido con un trago y una comida desde la mesa 1 del ambiente; devuelve su número. */
+/**
+ * Un pedido con una cerveza y una comida desde la mesa 1 del ambiente; devuelve su número. La
+ * cerveza va a la barra del ambiente; los tragos irían siempre a la del Salón (RN-10).
+ */
 async function pedidoMixto(ambiente: 'salon' | 'terraza') {
   const garzon = local.persona(ambiente === 'salon' ? 'garzon' : 'garzon2');
   const { numero: cuenta } = await abrir(garzon, { mesaId: local.mesa(local[ambiente], 1) });
@@ -21,7 +24,7 @@ async function pedidoMixto(ambiente: 'salon' | 'terraza') {
     garzon,
     pedido(
       cuenta,
-      [linea(local.producto('Mojito'), 2, 'sin hielo'), linea(local.producto('Papas fritas'))],
+      [linea(local.producto('Schop'), 2, 'sin espuma'), linea(local.producto('Papas fritas'))],
       3,
     ),
   );
@@ -46,7 +49,7 @@ describe('HU-17 cola de la barra', () => {
     const [comanda] = barraSalon.pendientes;
     expect(comanda).toMatchObject({ ubicacion: 'Mesa 1', garzon: 'Diego Soto', anulada: false });
     expect(comanda?.lineas).toEqual([
-      { linea: 1, producto: 'Mojito', cantidad: 2, nota: 'sin hielo', anulada: false },
+      { linea: 1, producto: 'Schop', cantidad: 2, nota: 'sin espuma', anulada: false },
     ]);
     expect(comanda?.espera).toBeGreaterThanOrEqual(0);
 

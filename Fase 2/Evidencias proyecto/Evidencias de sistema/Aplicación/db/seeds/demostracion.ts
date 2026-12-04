@@ -54,44 +54,154 @@ const ambientes: { nombre: string; ancho: number; alto: number; mesas: Mesa[] }[
   },
 ];
 
-const catalogo: { categoria: string; productos: [nombre: string, precio: number][] }[] = [
+/**
+ * Dónde se prepara cada categoría (RN-10), como trabaja un local con dos barras: solo la coctelería
+ * (los tragos que se preparan) va siempre a la barra principal, la del Salón, que tiene al barman de
+ * tragos. Las cervezas, las bebidas, los vinos y las botellas los sirve la barra del ambiente de la
+ * cuenta, y la comida, la cocina. Antes los tragos seguían la barra del ambiente y un trago pedido
+ * en la Terraza le llegaba a la barra 2, que no los prepara; después las botellas y los vinos
+ * quedaron también en el Salón, y una botella de la Terraza no tiene nada que hacer ahí (los dos
+ * casos los vio el Product Owner, el 3 y el 4 de diciembre).
+ */
+type Destino = 'principal' | 'ambiente' | 'cocina';
+
+/** Carta del local de demostración, armada a partir de la carta real de un local de salsa. */
+const catalogo: {
+  categoria: string;
+  destino: Destino;
+  productos: [nombre: string, precio: number][];
+}[] = [
   {
     categoria: 'Cervezas',
+    destino: 'ambiente',
     productos: [
       ['Schop', 3500],
       ['Cerveza en botella', 4000],
+      ['Corona 330 cc', 4000],
+      ['Heineken 330 cc', 4000],
+      ['Kunstmann Torobayo 500 cc', 5000],
+      ['Kunstmann Miel 500 cc', 4500],
+      ['Dolbek Maqui 500 cc', 5000],
+      ['Cusqueña 620 cc', 4500],
+      ['Chelada', 5000],
+      ['Michelada', 5000],
     ],
   },
   {
     categoria: 'Tragos',
+    destino: 'principal',
     productos: [
       ['Piscola', 6000],
       ['Mojito', 6500],
       ['Pisco sour', 5500],
+      ['Mango sour', 4500],
+      ['Whisky sour', 6000],
+      ['Amaretto sour', 5000],
+      ['Mojito de manzana', 5000],
+      ['Mojito Jäger', 6000],
+      ['Caipiriña', 6000],
+      ['Caipiroska', 6000],
+      ['Cosmopolitan', 6000],
+      ['Laguna azul', 6000],
+      ['Ruso blanco', 6500],
+      ['Ruso negro', 6500],
+      ['Vodka naranja', 5500],
+      ['Piña colada', 5000],
+      ['Margarita', 6500],
+      ['Tequila sunrise', 6500],
+      ['Tequila al crudo (3 shots)', 6500],
+      ['Negroni', 6500],
+      ['Martini', 6000],
+      ['Tom Collins', 6000],
+      ['Gin tonic', 7500],
+      ['Tropical gin', 8500],
+      ['Aperol spritz', 7500],
+      ['Mango spritz', 6000],
+      ['Manhattan', 6000],
+      ['Godfather', 6500],
+      ['Clavo oxidado', 10000],
+      ['Kir royal', 4000],
+      ['Primavera', 4000],
+      ['Vaina', 4000],
+      ['Fernet con bebida', 6000],
+      ['Campari con naranja', 7000],
+      ['Jägermeister (2 shots)', 6000],
+      ['Jäger con Red Bull', 8500],
+      ['Ron con bebida', 6000],
+      ['Ron añejo con bebida', 7000],
+      ['Whisky 6 años con bebida', 6500],
+      ['Whisky 12 años con bebida', 10000],
+      ["Jack Daniel's con bebida", 10000],
+      ['Vodka con bebida', 6500],
+      ['Baileys', 9000],
+      ['Kahlúa con leche', 8500],
+    ],
+  },
+  {
+    categoria: 'Vinos y espumantes',
+    destino: 'ambiente',
+    productos: [
+      ['Copa de vino', 4500],
+      ['Late harvest', 8000],
+      ['Vino varietal 750 cc', 9000],
+      ['Vino reserva 750 cc', 14000],
+      ['Espumante 375 cc', 8000],
+      ['Espumante reserva 750 cc', 22000],
     ],
   },
   {
     categoria: 'Bebidas',
+    destino: 'ambiente',
     productos: [
       ['Bebida', 2500],
       ['Agua mineral', 2000],
       ['Jugo de maracuyá', 3000],
+      ['Jugo natural', 4500],
+      ['Jugo de naranja', 5500],
+      ['Limonada', 4500],
+      ['Limonada menta jengibre', 5000],
+      ['Smoothie', 4500],
+      ['Red Bull', 4000],
+      ['Monster', 4000],
     ],
   },
   {
     categoria: 'Botellas',
+    destino: 'ambiente',
     productos: [
       ['Botella de pisco 35°', 28000],
       ['Botella de ron añejo', 32000],
       ['Botella de vodka', 30000],
       ['Botella de espumante', 25000],
+      ['Botella de pisco 40° y 4 bebidas', 36000],
+      ['Botella de Absolut y 4 bebidas', 55000],
+      ['Botella de gin y 4 bebidas', 40000],
+      ['Botella de Bacardi y 4 bebidas', 40000],
+      ['Botella de aguardiente y 4 bebidas', 35000],
+      ['Botella de Jägermeister y 4 bebidas', 50000],
+      ['Botella de whisky 6 años y 4 bebidas', 50000],
+      ['Botella de tequila y limón', 55000],
+      ['Botella premium 12 años, bebidas y picoteo', 70000],
     ],
   },
   {
     categoria: 'Comida',
+    destino: 'cocina',
     productos: [
       ['Papas fritas', 6500],
       ['Tabla mixta', 14900],
+      ['Tabla tradicional', 25000],
+      ['Tabla de picoteo', 20000],
+      ['Ceviche de salmón', 15000],
+      ['Empanadas de queso (2)', 3500],
+      ['Empanadas de queso y choclo (2)', 4000],
+      ['Empanadas de queso y champiñón (2)', 4500],
+      ['Empanadas de pino (2)', 7000],
+      ['Empanadas de queso y machas (2)', 6500],
+      ['Empanadas de queso y camarón (2)', 8500],
+      ['Caldillo de mariscos', 4000],
+      ['Papas con vienesas', 5000],
+      ['Porción de maní', 2000],
     ],
   },
 ];
@@ -132,9 +242,12 @@ async function crearEstacion(
   return fila!.id;
 }
 
-async function crearCatalogo(tx: TransactionSql, cocina: number) {
-  for (const { categoria, productos } of catalogo) {
-    const estacion = categoria === 'Comida' ? cocina : null;
+async function crearCatalogo(
+  tx: TransactionSql,
+  estaciones: { principal: number; cocina: number },
+) {
+  for (const { categoria, destino, productos } of catalogo) {
+    const estacion = destino === 'ambiente' ? null : estaciones[destino];
     const regla = estacion ? 'fija' : 'barra_ambiente';
     const [fila] = await tx<{ id: number }[]>`
       insert into gesnoc.categoria (nombre, regla_ruteo, estacion_id)
@@ -243,9 +356,10 @@ export async function sembrar(sql: Sql, clave: string, hoy = hoyEnChile()): Prom
   await sql.begin(async (tx) => {
     const salon = await crearAmbiente(tx, ambientes[0]!);
     const terraza = await crearAmbiente(tx, ambientes[1]!);
-    await crearEstacion(tx, salon, 'Barra Salón', 'barra');
+    const principal = await crearEstacion(tx, salon, 'Barra Salón', 'barra');
     await crearEstacion(tx, terraza, 'Barra Terraza', 'barra');
-    await crearCatalogo(tx, await crearEstacion(tx, null, 'Cocina', 'cocina'));
+    const cocina = await crearEstacion(tx, null, 'Cocina', 'cocina');
+    await crearCatalogo(tx, { principal, cocina });
 
     const id: Record<string, number> = {};
     for (const persona of personas) id[persona.clave] = await crearPersona(tx, persona, hash);

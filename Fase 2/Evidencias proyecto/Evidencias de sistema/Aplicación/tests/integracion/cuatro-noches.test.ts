@@ -137,6 +137,8 @@ interface Producto {
   categoriaId: number;
   categoria: string;
   forzada: string | null;
+  /** La estación de su categoría cuando la categoría tiene la regla «fija». */
+  deCategoria: string | null;
 }
 
 const local = {
@@ -173,18 +175,22 @@ async function leerLocal() {
       categoria_id: number;
       categoria: string;
       forzada: string | null;
+      de_categoria: string | null;
     }[]
   >`
-    select p.id, p.nombre, p.precio, p.categoria_id, c.nombre as categoria, e.nombre as forzada
+    select p.id, p.nombre, p.precio, p.categoria_id, c.nombre as categoria, e.nombre as forzada,
+           case when c.regla_ruteo = 'fija' then ec.nombre end as de_categoria
     from gesnoc.producto p
     join gesnoc.categoria c on c.id = p.categoria_id
-    left join gesnoc.estacion e on e.id = p.estacion_id`;
+    left join gesnoc.estacion e on e.id = p.estacion_id
+    left join gesnoc.estacion ec on ec.id = c.estacion_id`;
   for (const p of productos) {
     local.producto.set(p.nombre, {
       id: p.id,
       categoriaId: p.categoria_id,
       categoria: p.categoria,
       forzada: p.forzada,
+      deCategoria: p.de_categoria,
     });
     local.precio.set(p.nombre, p.precio);
   }
@@ -232,12 +238,13 @@ async function codigoDe(mesaId: number) {
 
 /**
  * RN-10 según el catálogo de la simulación, sin pasar por el sistema: la estación forzada del
- * producto; si no tiene, la cocina para la comida y la barra del ambiente de la cuenta para el resto.
+ * producto; si no tiene, la de su categoría cuando es fija (los tragos van a la barra del Salón y la
+ * comida a la cocina), y si no, la barra del ambiente de la cuenta (cervezas, bebidas, vinos y
+ * botellas).
  */
 function destinoEsperado(producto: string, ambiente: string) {
   const datos = local.producto.get(producto)!;
-  if (datos.forzada) return datos.forzada;
-  return datos.categoria === 'Comida' ? 'Cocina' : `Barra ${ambiente}`;
+  return datos.forzada ?? datos.deCategoria ?? `Barra ${ambiente}`;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1640,8 +1647,8 @@ describe('Cuatro noches completas, de la programación al cierre', () => {
       const pareja = await abrirCuenta(libro, 'garzon2', 'Terraza', {
         referencia: 'Pareja del rincón',
       });
-      const soloUno = await enviarPedido(libro, 'garzon2', pareja.numero, [['Pisco sour', 1]]);
-      await anularLinea(libro, 'garzon2', pareja.numero, soloUno.numero, 'Pisco sour');
+      const soloUno = await enviarPedido(libro, 'garzon2', pareja.numero, [['Schop', 1]]);
+      await anularLinea(libro, 'garzon2', pareja.numero, soloUno.numero, 'Schop');
       await expect(
         colas.marcarLista(await como('barra2'), soloUno.numero, estacionId('Barra Terraza')),
       ).rejects.toThrow('La comanda se anuló completa: no hay nada que preparar');
@@ -1978,13 +1985,13 @@ describe('Cuatro noches completas, de la programación al cierre', () => {
           'garzon2',
           rooftop,
           [
-            ['Piscola', 2],
+            ['Schop', 2],
             ['Papas fritas', 1],
           ],
           2,
         ),
       ).rejects.toThrow(
-        'Este ambiente no tiene barra configurada: Piscola no tiene dónde prepararse',
+        'Este ambiente no tiene barra configurada: Schop no tiene dónde prepararse',
       );
       // Su barman no tiene cola: no hay barra que atender.
       expect((await colas.cola(await como('refuerzo3'), 'barra')).estacion).toBeNull();
@@ -2002,7 +2009,7 @@ describe('Cuatro noches completas, de la programación al cierre', () => {
         }),
       ).rejects.toThrow('Este ambiente ya tiene una barra'); // RN-27
       await leerLocal();
-      await enviarPedido(libro, 'garzon2', rooftop, [['Piscola', 2]]);
+      await enviarPedido(libro, 'garzon2', rooftop, [['Schop', 2]]);
       // La botella de la casa va a la barra del Salón aunque la pidan en la Terraza (RN-10).
       const terraza = (await abrirCuenta(libro, 'refuerzo2', 'Terraza', { mesa: 1 })).numero;
       const champana = await enviarPedido(libro, 'refuerzo2', terraza, [
@@ -2107,7 +2114,7 @@ describe('Cuatro noches completas, de la programación al cierre', () => {
       await llamados.atender(await como('refuerzo1'), aDiego[0]!.numero);
 
       // RN-14: la barra del Salón no marca la de la Terraza.
-      const otraTerraza = await enviarPedido(libro, 'refuerzo2', terraza, [['Piscola', 1]]);
+      const otraTerraza = await enviarPedido(libro, 'refuerzo2', terraza, [['Schop', 1]]);
       await rechazada(libro, async () =>
         colas.marcarLista(await como('barra'), otraTerraza.numero, estacionId('Barra Terraza')),
       );

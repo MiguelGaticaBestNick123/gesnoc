@@ -40,7 +40,16 @@ export async function abrirMesa(page: Page, numero: number) {
   await expect(page.getByRole('heading', { name: `Mesa ${numero}` })).toBeVisible();
 }
 
+const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Toca el producto por su nombre completo. El botón se llama «Agregar Mojito $6.500» (o «Agregar
+ * Mojito 2 $6.500» con la cantidad): el nombre llega hasta el precio, porque con la carta ampliada
+ * «Agregar Mojito» también calzaría con «Agregar Mojito de manzana».
+ */
 export const agregar = (page: Page, producto: string) =>
-  page.getByRole('button', { name: `Agregar ${producto}` }).click();
+  page
+    .getByRole('button', { name: new RegExp(`^Agregar ${escapar(producto)}\\s+(\\d+\\s+)?\\$`) })
+    .click();
 
 export const enviar = (page: Page) => page.getByRole('button', { name: /^Enviar ·/ }).click();

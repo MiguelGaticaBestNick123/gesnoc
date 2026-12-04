@@ -216,8 +216,20 @@ describe('HU-16 enviar el pedido', () => {
   it('la regla «barra del ambiente» usa la barra del ambiente de la cuenta', async () => {
     const garzon2 = local.persona('garzon2');
     await abrir(garzon2, { mesaId: local.mesa(local.terraza, 1) });
-    const enviado = await enviar(garzon2, pedido(2, [linea(local.producto('Mojito'))]));
+    const enviado = await enviar(garzon2, pedido(2, [linea(local.producto('Schop'))]));
     expect(enviado.estaciones).toEqual(['Barra Terraza']);
+  });
+
+  it('los tragos van a la barra principal aunque los pidan en la Terraza (RN-10)', async () => {
+    // Lo vio el Product Owner en la presentación: un trago de la Terraza le llegaba a la barra 2,
+    // cuyo barman no prepara tragos. La coctelería es de la barra del Salón (categoría fija).
+    const garzon2 = local.persona('garzon2');
+    await abrir(garzon2, { mesaId: local.mesa(local.terraza, 1) });
+    const enviado = await enviar(
+      garzon2,
+      pedido(2, [linea(local.producto('Mojito')), linea(local.producto('Schop'))]),
+    );
+    expect(enviado.estaciones).toEqual(['Barra Salón', 'Barra Terraza']);
   });
 
   it('un producto con estación propia manda sobre la regla de su categoría (RN-10)', async () => {
@@ -309,7 +321,7 @@ describe('HU-16 enviar el pedido', () => {
       values (${fecha}, 9, (select id from gesnoc.ambiente where nombre = 'Patio'), 'fogón',
               ${garzon.id})`;
     await expect(
-      enviar(local.persona('admin'), pedido(9, [linea(local.producto('Mojito'))])),
+      enviar(local.persona('admin'), pedido(9, [linea(local.producto('Schop'))])),
     ).rejects.toThrow('no tiene barra configurada');
   });
 
