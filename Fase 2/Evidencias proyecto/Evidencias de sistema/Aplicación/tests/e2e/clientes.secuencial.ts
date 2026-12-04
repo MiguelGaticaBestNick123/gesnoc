@@ -22,7 +22,7 @@ test('HU-35 y HU-36: el guardia reporta a un cliente y el reporte aparece al bus
   await page.getByRole('textbox', { name: 'Documento' }).fill(RUT);
   await page.getByRole('button', { name: 'Buscar' }).click();
   await expect(page.getByText('Ya entró esta noche')).toBeVisible();
-  await page.getByRole('button', { name: 'Historial y reportes' }).click();
+  await page.getByRole('button', { name: 'Historial y reportes', exact: true }).click();
   const historial = page.getByRole('dialog', { name: 'Historial y reportes' });
   await expect(historial.getByRole('heading', { name: 'Iván Mora' })).toBeVisible();
   await historial.getByText('Expulsión').click();
