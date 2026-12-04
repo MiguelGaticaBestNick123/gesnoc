@@ -47,6 +47,23 @@ describe('bitácora: cada evento en una línea legible', () => {
     );
   });
 
+  it('sorteo: cada intento y cómo terminó (HU-37)', () => {
+    const sorteo = { ambiente: 'Salón', ticket: 14, premio: '1 × Botella de ron añejo' };
+    expect(describir({ tipo: 'sorteo', datos: { ...sorteo, intento: 1 } })).toBe(
+      'Sorteó 1 × Botella de ron añejo en Salón: ganó el ticket 14',
+    );
+    expect(describir({ tipo: 'sorteo', datos: { ...sorteo, intento: 2 } })).toBe(
+      'Volvió a sortear 1 × Botella de ron añejo en Salón: ganó el ticket 14',
+    );
+    expect(describir({ tipo: 'sorteo_resuelto', datos: { ...sorteo, resultado: 'ausente' } })).toBe(
+      'El ticket 14 no estaba en Salón: el premio se sorteó de nuevo',
+    );
+    expect(
+      describir({ tipo: 'sorteo_resuelto', datos: { ...sorteo, resultado: 'confirmado' } }),
+    ).toBe('Confirmó y entregó el premio de Salón al ticket 14');
+    expect(categoria('sorteo_resuelto')).toBe('puerta');
+  });
+
   it('cada tipo tiene su categoría para filtrar', () => {
     expect(categoria('pago')).toBe('cobros');
     expect(categoria('llamado_atendido')).toBe('llamados');

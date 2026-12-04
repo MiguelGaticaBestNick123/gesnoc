@@ -26,10 +26,11 @@ GesNoc guarda todo en PostgreSQL 17, en el esquema `gesnoc`.
 1. `20261118120000_listas_con_vigencia.sql`
 1. `20261119010000_rol_habitual.sql`
 1. `20261119020000_mensajes.sql`
+1. `20261204053542_sorteo_con_confirmacion.sql`
 
 ## Tablas por parte del sistema
 
-La base tiene 27 tablas, 52 llaves foráneas y 86 reglas CHECK.
+La base tiene 27 tablas, 53 llaves foráneas y 90 reglas CHECK.
 
 | Parte | Tablas |
 |-|-|
@@ -48,7 +49,11 @@ La base tiene 27 tablas, 52 llaves foráneas y 86 reglas CHECK.
   de la noche. La base garantiza que esos números no se dupliquen, aunque dos personas guarden al
   mismo tiempo.
 - **Índices únicos con condición:** una sola cuenta abierta por mesa, un llamado pendiente por mesa,
-  una sola noche abierta y un número de mesa por ambiente entre las mesas activas.
+  una sola noche abierta, un número de mesa por ambiente entre las mesas activas y un ganador
+  vigente por ambiente en el sorteo de cada noche.
+- **Sorteo con confirmación:** cada vez que se sortea un premio queda como un intento. Si el ganador
+  no está, el guardia lo marca ausente y se sortea otra vez entre los tickets que quedan; si está,
+  lo confirma. De un intento solo se registra cómo terminó.
 - **Dos roles:** `gesnoc_migrador` es dueño del esquema y aplica las migraciones; `gesnoc_app`, el
   que usa la aplicación, no puede borrar ni modificar la historia del dinero y de la puerta (cuentas,
   pedidos, comandas, pagos, arqueos, entradas, sorteos, llamados, reportes y mensajes), salvo las

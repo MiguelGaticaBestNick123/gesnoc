@@ -41,7 +41,6 @@ export const usuarioRelations = relations(usuario, ({ many }) => ({
   arqueos: many(arqueo),
   disponibilidads: many(disponibilidad),
   asignacions: many(asignacion),
-  sorteos: many(sorteo),
   llamados: many(llamado),
   mensajes: many(mensaje),
   pedidos: many(pedido),
@@ -54,6 +53,12 @@ export const usuarioRelations = relations(usuario, ({ many }) => ({
     relationName: 'cuenta_cerradaPor_usuario_id',
   }),
   detallePedidos: many(detallePedido),
+  sorteos_realizadoPor: many(sorteo, {
+    relationName: 'sorteo_realizadoPor_usuario_id',
+  }),
+  sorteos_resueltoPor: many(sorteo, {
+    relationName: 'sorteo_resueltoPor_usuario_id',
+  }),
   pagos_confirmadoPor: many(pago, {
     relationName: 'pago_confirmadoPor_usuario_id',
   }),
@@ -247,9 +252,15 @@ export const sorteoRelations = relations(sorteo, ({ one }) => ({
     fields: [sorteo.fecha],
     references: [entrada.fecha],
   }),
-  usuario: one(usuario, {
+  usuario_realizadoPor: one(usuario, {
     fields: [sorteo.realizadoPor],
     references: [usuario.id],
+    relationName: 'sorteo_realizadoPor_usuario_id',
+  }),
+  usuario_resueltoPor: one(usuario, {
+    fields: [sorteo.resueltoPor],
+    references: [usuario.id],
+    relationName: 'sorteo_resueltoPor_usuario_id',
   }),
 }));
 

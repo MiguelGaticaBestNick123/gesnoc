@@ -617,8 +617,19 @@ export const sorteo = gesnoc.table(
     realizadoEn: timestamp('realizado_en', { withTimezone: true, mode: 'string' })
       .defaultNow()
       .notNull(),
+    intento: smallint().notNull(),
+    resultado: text(),
+    resueltoPor: integer('resuelto_por'),
+    resueltoEn: timestamp('resuelto_en', { withTimezone: true, mode: 'string' }),
   },
   (table) => [
+    uniqueIndex('sorteo_vigente_uq')
+      .using(
+        'btree',
+        table.fecha.asc().nullsLast().op('int4_ops'),
+        table.ambienteId.asc().nullsLast().op('date_ops'),
+      )
+      .where(sql`((resultado IS NULL) OR (resultado = 'confirmado'::text))`),
     foreignKey({
       columns: [table.ambienteId],
       foreignColumns: [ambiente.id],
@@ -639,11 +650,29 @@ export const sorteo = gesnoc.table(
       foreignColumns: [usuario.id],
       name: 'sorteo_realizado_por_fkey',
     }),
-    primaryKey({ columns: [table.fecha, table.ambienteId], name: 'sorteo_pkey' }),
+    foreignKey({
+      columns: [table.resueltoPor],
+      foreignColumns: [usuario.id],
+      name: 'sorteo_resuelto_por_fkey',
+    }),
+    primaryKey({ columns: [table.fecha, table.ambienteId, table.intento], name: 'sorteo_pkey' }),
     unique('sorteo_ganador_uq').on(table.fecha, table.ticketGanador),
+    check('sorteo_intento_check', sql`intento > 0`),
     check(
       'sorteo_premio_check',
       sql`(length(TRIM(BOTH FROM premio)) >= 2) AND (length(TRIM(BOTH FROM premio)) <= 80)`,
+    ),
+    check(
+      'sorteo_resolucion_ck',
+      sql`((resultado IS NULL) = (resuelto_por IS NULL)) AND ((resultado IS NULL) = (resuelto_en IS NULL))`,
+    ),
+    check(
+      'sorteo_resolucion_orden_ck',
+      sql`(resuelto_en IS NULL) OR (resuelto_en >= realizado_en)`,
+    ),
+    check(
+      'sorteo_resultado_check',
+      sql`resultado = ANY (ARRAY['confirmado'::text, 'ausente'::text])`,
     ),
   ],
 );

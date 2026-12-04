@@ -72,6 +72,20 @@ test('HU-30 CA2 (RN-21): quien ya entró no entra de nuevo y se ve con qué tick
   await expect(page.getByRole('button', { name: /^EF Efectivo/ })).toHaveCount(0);
 });
 
+test('al escribir el RUT aparecen los clientes conocidos y se elige uno con un toque', async ({
+  page,
+}) => {
+  await entrarComo(page, 'guardia');
+  await documento(page).fill('13.579');
+  const tomas = page.getByRole('option', { name: /Tomás Ruiz/ });
+  await expect(tomas).toContainText('13.579.246-2');
+  await expect(tomas).toContainText('Ya entró');
+  await tomas.click();
+  await expect(documento(page)).toHaveValue('13.579.246-2');
+  await expect(page.getByText('Ya entró esta noche')).toBeVisible();
+  await expect(page.getByText(/con el ticket 2 \(PN\)/)).toBeVisible();
+});
+
 test('un RUT mal escrito no se busca', async ({ page }) => {
   await entrarComo(page, 'guardia');
   await buscar(page, '15.678.234-9');
@@ -87,9 +101,18 @@ test('HU-32: el estado de la puerta lista quién entró, sin lo recaudado', asyn
   const ingresos = page.getByRole('list', { name: 'Ingresos de esta noche' });
   await expect(ingresos.getByRole('listitem')).toHaveCount(1);
   await expect(ingresos.getByRole('listitem', { name: 'Javiera Soto, Gratis' })).toBeVisible();
+
+  // HU-35: con un toque en la lista se abre su historial y se la reporta, sin escribir el RUT.
+  await ingresos.getByRole('button', { name: 'Historial y reportes de Javiera Soto' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Historial y reportes' });
+  await expect(dialogo.getByRole('heading', { name: 'Javiera Soto' })).toBeVisible();
+  await dialogo.getByRole('textbox', { name: 'Qué pasó' }).fill('Discutió en la fila de la barra');
+  await dialogo.getByRole('button', { name: 'Guardar reporte' }).click();
+  await expect(dialogo.getByText('Reporte guardado.')).toBeVisible();
+  await expect(dialogo.getByRole('article', { name: 'Reporte 1: Advertencia' })).toBeVisible();
 });
 
-test('HU-37: el guardia sortea el premio del Salón entre los tickets de la noche', async ({
+test('HU-37: el guardia sortea el premio del Salón; si el ganador no está, sortea de nuevo', async ({
   page,
 }) => {
   await entrarComo(page, 'guardia');
@@ -98,11 +121,34 @@ test('HU-37: el guardia sortea el premio del Salón entre los tickets de la noch
   await expect(page.getByText('1 × Botella de ron añejo')).toBeVisible();
   await page.getByRole('button', { name: 'Sortear el premio de Salón' }).click();
   await aceptarPregunta(page);
-  await expect(page.getByLabel(/^Ticket ganador [12]$/)).toBeVisible({ timeout: 10_000 });
+  const espectaculo = page.getByRole('dialog', { name: 'Sorteo de Salón' });
+  const numero = espectaculo.getByLabel(/^Número ganador [12]$/);
+  await expect(numero).toBeVisible({ timeout: 10_000 });
+  const primero = await numero.textContent();
+  await espectaculo.getByRole('button', { name: 'Cerrar' }).click();
   await expect(page.getByText('Compara el nombre con la cédula')).toBeVisible();
-  // Ya sorteado: el Salón no ofrece otro sorteo.
+
+  // No estaba: queda ausente y el premio sale para el otro ticket.
+  await page.getByRole('button', { name: 'Sortear de nuevo el premio de Salón' }).click();
+  await aceptarPregunta(page);
+  await expect(numero).toBeVisible({ timeout: 10_000 });
+  await expect(numero).not.toHaveText(primero!);
+  await espectaculo.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page.getByText(`Ticket ${primero} ·`)).toContainText('no estaba');
+
+  // Estaba: se confirma, y el sorteo del Salón ya no se repite.
+  await page.getByRole('button', { name: 'Confirmar al ganador de Salón' }).click();
+  await aceptarPregunta(page);
+  await expect(page.getByText(/^Premio entregado a las/)).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Sortear el premio de Salón' })).toHaveCount(0);
+  await expect(page.getByText(/^Premio entregado a las/)).toBeVisible();
+  for (const boton of [
+    'Sortear el premio de Salón',
+    'Confirmar al ganador de Salón',
+    'Sortear de nuevo el premio de Salón',
+  ]) {
+    await expect(page.getByRole('button', { name: boton })).toHaveCount(0);
+  }
 });
 
 test('HU-31: con la cámara, el RUN de la cédula se lee solo y se busca a la persona', async ({

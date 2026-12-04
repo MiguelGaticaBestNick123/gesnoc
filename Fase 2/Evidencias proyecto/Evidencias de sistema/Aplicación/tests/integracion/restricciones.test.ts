@@ -161,15 +161,29 @@ describe('la base rechaza lo que viola una regla, aunque el servidor se equivoqu
     expect(await codigo(cliente('12345678-5'))).toBe('23505'); // el documento no se repite
   });
 
-  it('RN-23: un sorteo por ambiente y noche; el ganador es un ticket de la noche y gana una vez', async () => {
+  it('RN-23: un ganador vigente por ambiente y noche; el ganador es un ticket de la noche y sale una vez', async () => {
     await entrada(await cliente('12345678-5'), 5000, 'efectivo', 1);
-    const sorteo = (ambiente: number, ticket: number) =>
-      app`insert into gesnoc.sorteo (fecha, ambiente_id, premio, ticket_ganador, realizado_por)
-          values (${fecha}, ${ambiente}, '1 × Botella de ron', ${ticket}, ${garzon})`;
-    expect(await codigo(sorteo(local.salon, 99))).toBe('23503');
-    expect(await codigo(sorteo(local.salon, 1))).toBe('aceptada');
-    expect(await codigo(sorteo(local.salon, 1))).toBe('23505');
-    expect(await codigo(sorteo(local.terraza, 1))).toBe('23505');
+    await entrada(await cliente('17654321-3'), 5000, 'efectivo', 2);
+    const sorteo = (ambiente: number, intento: number, ticket: number) =>
+      app`insert into gesnoc.sorteo (fecha, ambiente_id, intento, premio, ticket_ganador, realizado_por)
+          values (${fecha}, ${ambiente}, ${intento}, '1 × Botella de ron', ${ticket}, ${garzon})`;
+    const resolver = (intento: number, resultado: string | null, por: number | null) =>
+      app`update gesnoc.sorteo set resultado = ${resultado}, resuelto_por = ${por},
+            resuelto_en = case when ${por}::int is null then null else now() end
+          where fecha = ${fecha} and ambiente_id = ${local.salon} and intento = ${intento}`;
+    expect(await codigo(sorteo(local.salon, 1, 99))).toBe('23503');
+    expect(await codigo(sorteo(local.salon, 1, 1))).toBe('aceptada');
+    expect(await codigo(sorteo(local.salon, 1, 2))).toBe('23505'); // el mismo intento
+    expect(await codigo(sorteo(local.salon, 2, 2))).toBe('23505'); // otro, con el ganador vigente
+    expect(await codigo(sorteo(local.terraza, 1, 1))).toBe('23505'); // el ticket ya salió
+    // Cómo terminó: resultado, quién y cuándo van juntos.
+    expect(await codigo(resolver(1, 'ausente', null))).toBe('23514');
+    expect(await codigo(resolver(1, 'perdido', garzon))).toBe('23514');
+    expect(await codigo(resolver(1, 'ausente', garzon))).toBe('aceptada');
+    // Con el ganador ausente, el premio se sortea de nuevo, pero no con el mismo ticket.
+    expect(await codigo(sorteo(local.salon, 2, 1))).toBe('23505');
+    expect(await codigo(sorteo(local.salon, 2, 2))).toBe('aceptada');
+    expect(await codigo(sorteo(local.salon, 0, 2))).toBe('23514');
   });
 
   it('RN-29: una mesa tiene a lo más un llamado pendiente', async () => {

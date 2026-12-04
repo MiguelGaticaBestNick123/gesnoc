@@ -75,10 +75,14 @@ export async function sorteoHecho(fecha: string, ambienteId: number): Promise<bo
   return fila?.hecho ?? false;
 }
 
-/** Los ambientes que ya sortearon su premio esta noche, con el ticket ganador. */
+/**
+ * Los ambientes que ya sortearon su premio esta noche, con el ticket ganador vigente (no el de un
+ * intento en que el ganador no estaba).
+ */
 export async function sorteosDe(fecha: string) {
   const filas = await db().execute<{ ambiente_id: number; ticket: number }>(sql`
-    select ambiente_id, ticket_ganador as ticket from gesnoc.sorteo where fecha = ${fecha}`);
+    select ambiente_id, ticket_ganador as ticket from gesnoc.sorteo
+    where fecha = ${fecha} and (resultado is null or resultado = 'confirmado')`);
   return filas.map((f) => ({ ambienteId: f.ambiente_id, ticket: f.ticket }));
 }
 

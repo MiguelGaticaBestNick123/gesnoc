@@ -16,7 +16,8 @@ export type TipoEvento =
   | 'reporte'
   | 'llamado'
   | 'llamado_atendido'
-  | 'sorteo';
+  | 'sorteo'
+  | 'sorteo_resuelto';
 
 export type Categoria = 'noche' | 'pedidos' | 'cobros' | 'puerta' | 'llamados';
 
@@ -51,6 +52,7 @@ const categoriaDe: Record<TipoEvento, Categoria> = {
   entrada: 'puerta',
   reporte: 'puerta',
   sorteo: 'puerta',
+  sorteo_resuelto: 'puerta',
   llamado: 'llamados',
   llamado_atendido: 'llamados',
 };
@@ -114,7 +116,11 @@ export function describir({ tipo, datos: d }: Pick<Evento, 'tipo' | 'datos'>): s
     case 'llamado_atendido':
       return `Atendió el llamado de la mesa ${d.mesa} de ${d.ambiente}`;
     case 'sorteo':
-      return `Sorteó ${d.premio} en ${d.ambiente}: ganó el ticket ${d.ticket}`;
+      return `${Number(d.intento) > 1 ? 'Volvió a sortear' : 'Sorteó'} ${d.premio} en ${d.ambiente}: ganó el ticket ${d.ticket}`;
+    case 'sorteo_resuelto':
+      return d.resultado === 'ausente'
+        ? `El ticket ${d.ticket} no estaba en ${d.ambiente}: el premio se sorteó de nuevo`
+        : `Confirmó y entregó el premio de ${d.ambiente} al ticket ${d.ticket}`;
   }
 }
 

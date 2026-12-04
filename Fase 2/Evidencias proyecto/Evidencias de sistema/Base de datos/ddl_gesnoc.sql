@@ -359,17 +359,30 @@ create table mensaje (
 create index mensaje_canal_ix on mensaje (fecha, canal, numero);
 create index mensaje_autor_ix on mensaje (autor_id);
 
+-- Cada vez que se sortea el premio de un ambiente es un intento. Si el ganador no está, el guardia
+-- lo marca ausente y se sortea otra vez; si está, lo confirma (migración del 4 de diciembre de 2026).
 create table sorteo (
   fecha          date        not null references noche (fecha),
   ambiente_id    integer     not null references ambiente (id),
+  intento        smallint    not null check (intento > 0),
   premio         text        not null check (length(trim(premio)) between 2 and 80),
   ticket_ganador integer     not null,
   realizado_por  integer     not null references usuario (id),
   realizado_en   timestamptz not null default now(),
-  primary key (fecha, ambiente_id),
+  resultado      text        check (resultado in ('confirmado', 'ausente')),
+  resuelto_por   integer     references usuario (id),
+  resuelto_en    timestamptz,
+  primary key (fecha, ambiente_id, intento),
   constraint sorteo_ganador_fk foreign key (fecha, ticket_ganador) references entrada (fecha, ticket),
-  constraint sorteo_ganador_uq unique (fecha, ticket_ganador)
+  -- Un ticket sale una sola vez por noche: quien no estaba ya no participa en los sorteos que quedan.
+  constraint sorteo_ganador_uq unique (fecha, ticket_ganador),
+  constraint sorteo_resolucion_ck check (
+    (resultado is null) = (resuelto_por is null) and (resultado is null) = (resuelto_en is null)),
+  constraint sorteo_resolucion_orden_ck check (resuelto_en is null or resuelto_en >= realizado_en)
 );
+-- RN-23: un ganador vigente por ambiente y noche; se sortea de nuevo solo si el anterior no estaba.
+create unique index sorteo_vigente_uq on sorteo (fecha, ambiente_id)
+  where resultado is null or resultado = 'confirmado';
 
 -- =============================================================================
 -- Atención al cliente y seguridad: llamados y reportes
@@ -407,7 +420,7 @@ create index reporte_fecha_ix on reporte (fecha);
 -- =============================================================================
 -- Permisos: la historia de dinero y de la puerta no se borra desde la aplicación,
 -- y de ella solo se actualizan las columnas que registran un evento posterior
--- (cierre, lista, entrega, anulación, confirmación y conteo).
+-- (cierre, lista, entrega, anulación, confirmación, conteo y resultado del sorteo).
 -- Solo aplica donde existe el rol de la aplicación (ver roles.sql).
 -- =============================================================================
 
@@ -421,6 +434,7 @@ begin
     grant update (anulado_por, anulado_en) on detalle_pedido to gesnoc_app;
     grant update (confirmado_por, confirmado_en) on pago to gesnoc_app;
     grant update (efectivo_contado, nota, contado_por) on arqueo to gesnoc_app;
+    grant update (resultado, resuelto_por, resuelto_en) on sorteo to gesnoc_app;
     -- Del llamado solo se registra la atención; del reporte, solo la descripción, y
     -- solo para anonimizarla (el servidor no la ofrece como edición).
     revoke delete, update on llamado, reporte from gesnoc_app;
@@ -617,13 +631,17 @@ comment on column evento.numero is 'Discriminador del evento dentro de la noche.
 comment on column evento.nombre is 'Qué ocurre (ej. Show de baile). [RF-10, RF-11]';
 comment on column evento.hora is 'Hora anunciada, si se conoce. [RF-10, RF-11]';
 
-comment on table sorteo is 'Sorteo del premio de un ambiente en una noche. [RF-32]';
+comment on table sorteo is 'Cada vez que se sortea el premio de un ambiente en una noche; se repite si el ganador no está. [RF-32]';
 comment on column sorteo.fecha is 'Noche del sorteo. [RF-32]';
-comment on column sorteo.ambiente_id is 'Ambiente donde se sortea; uno por noche y ambiente. [RF-32]';
+comment on column sorteo.ambiente_id is 'Ambiente donde se sortea; un ganador vigente por noche y ambiente. [RF-32]';
+comment on column sorteo.intento is 'Vez que se sortea ese premio esa noche: 1, y uno más por cada ganador ausente. [RF-32]';
 comment on column sorteo.premio is 'Premio de esa noche (varía, normalmente una botella). [RF-32]';
 comment on column sorteo.ticket_ganador is 'Ticket ganador; debe existir en las entradas de la misma noche. [RF-32]';
 comment on column sorteo.realizado_por is 'Quién ejecutó el sorteo. [RF-32]';
 comment on column sorteo.realizado_en is 'Momento del sorteo. [RF-32]';
+comment on column sorteo.resultado is 'Cómo terminó: confirmado (estaba y recibió el premio) o ausente (se sorteó otra vez); nulo mientras se busca al ganador. [RF-32]';
+comment on column sorteo.resuelto_por is 'Quién confirmó al ganador o lo marcó ausente. [RF-32]';
+comment on column sorteo.resuelto_en is 'Momento en que se confirmó o se marcó ausente. [RF-32]';
 
 comment on table llamado is 'Llamado de una mesa al garzón desde la carta digital. [RF-35, RF-36]';
 comment on column llamado.fecha is 'Noche del llamado (parte de la clave). [RF-35]';

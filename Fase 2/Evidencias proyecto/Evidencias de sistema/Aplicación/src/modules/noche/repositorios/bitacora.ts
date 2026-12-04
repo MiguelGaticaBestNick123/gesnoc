@@ -122,11 +122,20 @@ export async function eventosDeLaNoche(fecha: string): Promise<Evento[]> {
       where l.fecha = ${fecha} and l.atendido_en is not null
       union all
       select 'sorteo', s.realizado_en, u.nombre,
-             jsonb_build_object('ambiente', a.nombre, 'ticket', s.ticket_ganador, 'premio', s.premio)
+             jsonb_build_object('ambiente', a.nombre, 'ticket', s.ticket_ganador, 'premio', s.premio,
+                                'intento', s.intento)
       from gesnoc.sorteo s
       join gesnoc.usuario u on u.id = s.realizado_por
       join gesnoc.ambiente a on a.id = s.ambiente_id
       where s.fecha = ${fecha}
+      union all
+      select 'sorteo_resuelto', s.resuelto_en, u.nombre,
+             jsonb_build_object('ambiente', a.nombre, 'ticket', s.ticket_ganador,
+                                'resultado', s.resultado)
+      from gesnoc.sorteo s
+      join gesnoc.usuario u on u.id = s.resuelto_por
+      join gesnoc.ambiente a on a.id = s.ambiente_id
+      where s.fecha = ${fecha} and s.resuelto_en is not null
     ) e
     order by e.marca desc`);
   return filas.map((f) => ({

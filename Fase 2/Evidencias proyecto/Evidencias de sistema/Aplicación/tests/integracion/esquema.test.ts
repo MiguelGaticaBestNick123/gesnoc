@@ -43,11 +43,15 @@ describe('esquema migrado', () => {
       ['entrada', 'lista_id'],
       ['reporte', 'tipo'],
       ['arqueo', 'fondo_inicial'],
+      // Del sorteo solo se registra cómo terminó cada intento, no quién ganó (HU-37).
+      ['sorteo', 'ticket_ganador'],
+      ['sorteo', 'intento'],
     ] as const) {
       expect(await puedeActualizar(tabla, columna), `${tabla}.${columna}`).toBe(false);
     }
     expect(await puedeActualizar('detalle_pedido', 'anulado_en')).toBe(true);
     expect(await puedeActualizar('pago', 'confirmado_en')).toBe(true);
+    expect(await puedeActualizar('sorteo', 'resultado')).toBe(true);
   });
 
   it('la aplicación no puede cambiar la estructura (ADR-004)', async () => {
