@@ -140,8 +140,10 @@ export async function insertarEntrada(tx: Transaccion, datos: typeof entrada.$in
 }
 
 /**
- * Quiénes entraron esta noche, del más reciente al más antiguo, con lo que el guardia necesita:
+ * Quiénes entraron en una noche, del más reciente al más antiguo, con lo que el guardia necesita:
  * hora, ticket, nombre, documento y cómo entró. Sin montos: lo recaudado es de la administración.
+ * Cada uno con sus reportes de todas las noches y si alguna vez fue expulsado, para ver de un
+ * vistazo quién tiene advertencias (pedido del Product Owner, 4 de diciembre).
  */
 export async function ingresosDe(fecha: string) {
   const filas = await db().execute<{
@@ -152,12 +154,19 @@ export async function ingresosDe(fecha: string) {
     apellido: string;
     documento: string;
     registro: string;
+    reportes: number;
+    expulsado: boolean;
   }>(sql`
     select e.registrada_en::text as registrada_en, e.ticket, e.medio_pago as medio,
-           c.nombre, c.apellido, c.documento, u.nombre as registro
+           c.nombre, c.apellido, c.documento, u.nombre as registro,
+           r.reportes, coalesce(r.expulsado, false) as expulsado
     from gesnoc.entrada e
     join gesnoc.cliente c on c.id = e.cliente_id
     join gesnoc.usuario u on u.id = e.registrada_por
+    cross join lateral (
+      select count(*)::int as reportes, bool_or(tipo = 'expulsion') as expulsado
+      from gesnoc.reporte where cliente_id = c.id
+    ) r
     where e.fecha = ${fecha}
     order by e.registrada_en desc, e.ticket desc nulls last`);
   return filas.map((f) => ({
@@ -168,5 +177,7 @@ export async function ingresosDe(fecha: string) {
     apellido: f.apellido,
     documento: f.documento,
     registro: f.registro,
+    reportes: f.reportes,
+    expulsado: f.expulsado,
   }));
 }

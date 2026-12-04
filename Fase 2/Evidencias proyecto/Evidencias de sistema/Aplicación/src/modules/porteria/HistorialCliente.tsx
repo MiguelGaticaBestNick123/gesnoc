@@ -327,14 +327,21 @@ function HistorialCliente({
 }
 
 /**
- * Carga el historial de un documento y lo vuelve a cargar después de un reporte. Va por POST para
- * que el RUT no quede en la dirección (RN-25).
+ * Carga el historial de un documento y lo vuelve a cargar después de un reporte o de corregir el
+ * nombre; `alReportar` avisa a la pantalla que lo abrió. Va por POST para que el RUT no quede en la
+ * dirección (RN-25).
  */
 export function HistorialPorDocumento({
   tipoDocumento,
   documento,
   puedeCorregir = false,
-}: Readonly<{ tipoDocumento: TipoDocumento; documento: string; puedeCorregir?: boolean }>) {
+  alReportar,
+}: Readonly<{
+  tipoDocumento: TipoDocumento;
+  documento: string;
+  puedeCorregir?: boolean;
+  alReportar?: () => void;
+}>) {
   const [historial, setHistorial] = useState<Historial | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -372,7 +379,10 @@ export function HistorialPorDocumento({
     <HistorialCliente
       historial={historial}
       tipoDocumento={tipoDocumento}
-      alReportar={cargar}
+      alReportar={async () => {
+        await cargar();
+        alReportar?.();
+      }}
       puedeCorregir={puedeCorregir}
     />
   );

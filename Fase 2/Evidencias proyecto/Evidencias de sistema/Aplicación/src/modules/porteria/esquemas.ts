@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fecha } from '@/shared/esquemas';
 import {
   MENSAJE_DOCUMENTO,
   normalizarDocumento,
@@ -112,3 +113,10 @@ export const datosFicha = z
     return { ...datos, documento: normalizado };
   });
 export type DatosFicha = z.output<typeof datosFicha>;
+
+/** Clientes por noche: la página de noches que sigue a `antesDe` (la primera, sin `antesDe`). */
+export const datosNochesDeClientes = z.object({ antesDe: fecha.nullable().default(null) });
+export type DatosNochesDeClientes = z.output<typeof datosNochesDeClientes>;
+
+/** Quiénes entraron en una noche. */
+export const datosNocheDeClientes = z.object({ fecha });

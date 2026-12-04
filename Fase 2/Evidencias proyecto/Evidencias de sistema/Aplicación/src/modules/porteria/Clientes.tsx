@@ -23,6 +23,8 @@ import {
   type TipoDocumento,
 } from '@/shared/utilidades/rut';
 import { plural } from '@/shared/utilidades/texto';
+import { CampoDocumento } from './CampoDocumento';
+import { ClientesPorNoche } from './ClientesPorNoche';
 import { HistorialPorDocumento } from './HistorialCliente';
 import type { buscarClientes } from './servicios/clientes';
 
@@ -31,7 +33,9 @@ type Encontrado = Awaited<ReturnType<typeof buscarClientes>>[number];
 
 /**
  * HU-35 y HU-36: buscar a un cliente por su documento o por su nombre para ver su historial o
- * reportarlo. La administración, además, puede corregir el nombre de la ficha.
+ * reportarlo. La administración, además, puede corregir el nombre de la ficha. Al escribir el
+ * documento se sugieren los clientes conocidos, y abajo están los clientes de cada noche (pedidos
+ * del Product Owner, 4 de diciembre).
  */
 export function Clientes({ puedeCorregir = false }: Readonly<{ puedeCorregir?: boolean }>) {
   const [modo, setModo] = useState<Modo>('rut');
@@ -93,20 +97,30 @@ export function Clientes({ puedeCorregir = false }: Readonly<{ puedeCorregir?: b
                 { value: 'nombre', label: 'Nombre' },
               ]}
             />
-            <TextInput
-              label={modo === 'nombre' ? 'Nombre o apellido' : 'Documento'}
-              placeholder={
-                modo === 'rut'
-                  ? '12.345.678-5'
-                  : modo === 'extranjero'
-                    ? 'Letras y números'
-                    : 'Por ejemplo: Mora'
-              }
-              value={texto}
-              onChange={(evento) => setTexto(evento.currentTarget.value)}
-              autoComplete="off"
-              size="md"
-            />
+            {modo === 'nombre' ? (
+              <TextInput
+                label="Nombre o apellido"
+                placeholder="Por ejemplo: Mora"
+                value={texto}
+                onChange={(evento) => setTexto(evento.currentTarget.value)}
+                autoComplete="off"
+                size="md"
+              />
+            ) : (
+              <CampoDocumento
+                tipoDocumento={modo}
+                valor={texto}
+                alCambiar={setTexto}
+                alElegir={(documento) => {
+                  setTexto(formatearDocumento(documento));
+                  setError(null);
+                  ver(tipoDeDocumentoGuardado(documento), documento);
+                }}
+                label="Documento"
+                placeholder={modo === 'rut' ? '12.345.678-5' : 'Letras y números'}
+                size="md"
+              />
+            )}
             <Button
               type="submit"
               mih={44}
@@ -178,6 +192,8 @@ export function Clientes({ puedeCorregir = false }: Readonly<{ puedeCorregir?: b
           />
         </Card>
       )}
+
+      <ClientesPorNoche />
     </Stack>
   );
 }

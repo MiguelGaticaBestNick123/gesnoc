@@ -155,6 +155,32 @@ export async function sugerirPorDocumento(
   return filas.map((f) => ({ ...aFicha(f), adentro: f.adentro }));
 }
 
+/**
+ * Las noches que se abrieron, de la más reciente a la más antigua, con cuántas personas entraron y
+ * cuántos reportes se hicieron en cada una. `antesDe`: para seguir con las anteriores a esa fecha.
+ */
+export async function nochesConIngresos(antesDe: string | null, limite: number) {
+  const filas = await db().execute<{
+    fecha: string;
+    abierta: boolean;
+    personas: number;
+    reportes: number;
+  }>(sql`
+    select n.fecha::text as fecha, n.cerrada_en is null as abierta,
+           (select count(*)::int from gesnoc.entrada e where e.fecha = n.fecha) as personas,
+           (select count(*)::int from gesnoc.reporte r where r.fecha = n.fecha) as reportes
+    from gesnoc.noche n
+    where n.abierta_en is not null ${antesDe ? sql`and n.fecha < ${antesDe}` : sql``}
+    order by n.fecha desc
+    limit ${limite}`);
+  return filas.map((f) => ({
+    fecha: f.fecha,
+    abierta: f.abierta,
+    personas: f.personas,
+    reportes: f.reportes,
+  }));
+}
+
 /** Corrige el nombre de una ficha; una anonimizada no se toca (RN-25). */
 export async function corregirNombre(documento: string, nombre: string, apellido: string) {
   const filas = await db().execute<{ documento: string }>(sql`

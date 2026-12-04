@@ -6,7 +6,7 @@ import { db } from '@/shared/db/cliente';
 import { ErrorDeNegocio, traducir } from '@/shared/errores';
 import { paraBuscar } from '@/shared/utilidades/buscar';
 import { MINIMO_PARA_SUGERIR } from '@/shared/utilidades/rut';
-import type { DatosFicha, DatosReporte, DatosSugerencia } from '../esquemas';
+import type { DatosFicha, DatosNochesDeClientes, DatosReporte, DatosSugerencia } from '../esquemas';
 import { formaDe } from '../formas';
 import * as clientes from '../repositorios/clientes';
 import * as puerta from '../repositorios/puerta';
@@ -94,6 +94,32 @@ export async function sugerirClientes(actor: Actor, datos: DatosSugerencia) {
 }
 
 export type Sugerencia = Awaited<ReturnType<typeof sugerirClientes>>[number];
+
+/** Cuántas noches se muestran de una vez en «Clientes por noche». */
+export const NOCHES_POR_PAGINA = 10;
+
+/**
+ * Los clientes por noche (pedido del Product Owner, 4 de diciembre): las noches que se abrieron, de
+ * la más reciente a la más antigua, con cuántas personas entraron y cuántos reportes hubo. De a
+ * `NOCHES_POR_PAGINA`; `antesDe` sigue con las anteriores. RN-25: solo el guardia y la administración.
+ */
+export async function nochesConClientes(actor: Actor, datos: DatosNochesDeClientes) {
+  exigir(actor, 'guardia');
+  const filas = await clientes.nochesConIngresos(datos.antesDe, NOCHES_POR_PAGINA + 1);
+  return { noches: filas.slice(0, NOCHES_POR_PAGINA), hayMas: filas.length > NOCHES_POR_PAGINA };
+}
+
+export type NochesConClientes = Awaited<ReturnType<typeof nochesConClientes>>;
+
+/**
+ * Quiénes entraron en una noche, abierta o ya cerrada, como los ve la puerta (HU-32): hora, ticket,
+ * nombre, documento, forma de entrada y sus reportes. Sin montos.
+ */
+export async function clientesDeLaNoche(actor: Actor, fecha: string) {
+  exigir(actor, 'guardia');
+  const ingresos = await puerta.ingresosDe(fecha);
+  return ingresos.map(({ medio, ...ingreso }) => ({ ...ingreso, forma: formaDe(medio) }));
+}
 
 /**
  * La administración corrige el nombre de una ficha (por ejemplo, un error al escribirlo en la

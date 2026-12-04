@@ -2,18 +2,21 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   datosEntrada,
   datosFicha,
+  datosNochesDeClientes,
   datosReporte,
   datosSugerencia,
   type DatosReporte,
 } from '@/modules/porteria/esquemas';
 import {
   buscarClientes,
+  clientesDeLaNoche,
   corregirFicha,
   historial,
+  nochesConClientes,
   reportar,
   sugerirClientes,
 } from '@/modules/porteria/servicios/clientes';
-import { buscar, registrar } from '@/modules/porteria/servicios/puerta';
+import { buscar, ingresosDeLaNoche, registrar } from '@/modules/porteria/servicios/puerta';
 import { NoAutorizado } from '@/shared/errores';
 import { administracion, conBaseVacia, consultar } from './apoyo';
 import { fecha, prepararNoche, total, type Local } from './noche-abierta';
@@ -188,6 +191,69 @@ describe('HU-35 y HU-36 con la noche abierta', () => {
         datosSugerencia.parse({ tipoDocumento: 'rut', texto: '1234' }),
       ),
     ).rejects.toThrow(NoAutorizado);
+  });
+
+  it('los clientes por noche: cada noche abierta con sus personas y reportes, y quién entró', async () => {
+    await reportar(guardia(), reporte('expulsion', 'Comenzó a buscar pelea'));
+    await registrar(
+      guardia(),
+      datosEntrada.parse({
+        tipoDocumento: 'rut',
+        documento: '9876543-3',
+        nombre: 'Ana',
+        apellido: 'Lagos',
+        forma: 'gratis',
+        monto: 0,
+      }),
+    );
+    const noches = (antesDe?: string) =>
+      nochesConClientes(guardia(), datosNochesDeClientes.parse({ antesDe }));
+
+    // La semilla deja cuatro noches cerradas y dos planificadas sin abrir, que no aparecen.
+    expect(await noches()).toEqual({
+      noches: [
+        { fecha, abierta: true, personas: 2, reportes: 1 },
+        { fecha: '2026-11-01', abierta: false, personas: 0, reportes: 0 },
+        { fecha: '2026-10-31', abierta: false, personas: 0, reportes: 0 },
+        { fecha: '2026-10-25', abierta: false, personas: 0, reportes: 0 },
+        { fecha: '2026-10-24', abierta: false, personas: 0, reportes: 0 },
+      ],
+      hayMas: false,
+    });
+
+    // De a 10 noches: con seis más de septiembre, la segunda página sigue desde la décima.
+    await consultar`
+      insert into gesnoc.noche (fecha, precio_entrada, abierta_en, cerrada_en)
+      select d::date, 0, d + interval '22 hours', d + interval '29 hours'
+      from generate_series('2026-09-01'::timestamptz, '2026-09-06'::timestamptz, interval '1 day') d`;
+    const primera = await noches();
+    expect(primera.noches).toHaveLength(10);
+    expect(primera.hayMas).toBe(true);
+    expect(await noches(primera.noches.at(-1)!.fecha)).toEqual({
+      noches: [{ fecha: '2026-09-01', abierta: false, personas: 0, reportes: 0 }],
+      hayMas: false,
+    });
+
+    // Quiénes entraron, del más reciente al más antiguo, con sus reportes y sin montos.
+    const ingresos = await clientesDeLaNoche(guardia(), fecha);
+    expect(ingresos).toEqual([
+      expect.objectContaining({ nombre: 'Ana', forma: 'gratis', reportes: 0, expulsado: false }),
+      expect.objectContaining({ nombre: 'Iván', forma: 'gratis', reportes: 1, expulsado: true }),
+    ]);
+    expect(ingresos[0]).not.toHaveProperty('monto');
+    expect(await clientesDeLaNoche(guardia(), '2026-10-31')).toEqual([]);
+    // La puerta ve las mismas marcas en los ingresos de esta noche.
+    expect((await ingresosDeLaNoche(guardia())).ingresos[1]).toMatchObject({
+      reportes: 1,
+      expulsado: true,
+    });
+
+    // RN-25: solo el guardia y la administración.
+    expect(await clientesDeLaNoche(local.persona('admin'), fecha)).toHaveLength(2);
+    await expect(
+      nochesConClientes(local.persona('garzon'), datosNochesDeClientes.parse({})),
+    ).rejects.toThrow(NoAutorizado);
+    await expect(clientesDeLaNoche(local.persona('barra'), fecha)).rejects.toThrow(NoAutorizado);
   });
 
   it('la administración corrige el nombre de la ficha; el guardia no', async () => {

@@ -44,6 +44,12 @@ test('HU-35 y HU-36: el guardia reporta a un cliente y el reporte aparece al bus
   await expect(
     page.getByRole('alert').filter({ hasText: '1 reporte · fue expulsado' }),
   ).toBeVisible();
+  // Pedido del Product Owner (4 dic): en los ingresos, quien tiene reportes lleva una marca.
+  await expect(
+    page
+      .getByRole('list', { name: 'Ingresos de esta noche' })
+      .getByRole('listitem', { name: /^Iván Mora, Gratis, .*, expulsado, 1 reporte$/ }),
+  ).toBeVisible();
 
   // HU-36 CA1: la administración ve sus visitas y sus reportes en «Clientes».
   const contexto = await browser.newContext();
@@ -58,5 +64,20 @@ test('HU-35 y HU-36: el guardia reporta a un cliente y el reporte aparece al bus
   await expect(admin.getByRole('heading', { name: 'Iván Mora' })).toBeVisible();
   await expect(admin.getByText(/1 visita · 1 reporte/)).toBeVisible();
   await expect(admin.getByRole('article', { name: 'Reporte 1: Expulsión' })).toBeVisible();
+
+  // Pedido del Product Owner (4 dic): con parte del RUT aparece el cliente conocido, con su nombre.
+  await admin.getByText('RUT', { exact: true }).click();
+  await admin.getByRole('textbox', { name: 'Documento' }).fill('20.456');
+  await admin.getByRole('option', { name: /Iván Mora/ }).click();
+  await expect(admin.getByRole('textbox', { name: 'Documento' })).toHaveValue(RUT);
+  await expect(admin.getByRole('heading', { name: 'Iván Mora' })).toBeVisible();
+
+  // Y los clientes de cada noche: en la abierta está él, con su marca de expulsado.
+  await admin.getByRole('button', { name: /Noche abierta/ }).click();
+  await expect(
+    admin
+      .getByRole('list', { name: /^Ingresos del / })
+      .getByRole('listitem', { name: /^Iván Mora, .*, expulsado, 1 reporte$/ }),
+  ).toBeVisible();
   await contexto.close();
 });

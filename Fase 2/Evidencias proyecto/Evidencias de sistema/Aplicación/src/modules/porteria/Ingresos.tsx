@@ -8,6 +8,7 @@ import { formatearHora } from '@/shared/utilidades/fechas';
 import { formatearDocumento, tipoDeDocumentoGuardado } from '@/shared/utilidades/rut';
 import { formas } from './formas';
 import { HistorialPorDocumento } from './HistorialCliente';
+import { avisoDeReportes, MarcaReportes } from './MarcaReportes';
 import type { IngresosDeLaNoche } from './servicios/puerta';
 import { plural } from '@/shared/utilidades/texto';
 
@@ -24,7 +25,7 @@ function FilaIngreso({ ingreso, alElegir }: Readonly<{ ingreso: Ingreso; alElegi
   return (
     <div
       role="listitem"
-      aria-label={`${nombre}, ${forma.codigo}${ingreso.ticket ? `, ticket ${ingreso.ticket}` : ''}, ${formatearHora(ingreso.registradaEn)}`}
+      aria-label={`${nombre}, ${forma.codigo}${ingreso.ticket ? `, ticket ${ingreso.ticket}` : ''}, ${formatearHora(ingreso.registradaEn)}${ingreso.reportes > 0 ? `, ${avisoDeReportes(ingreso.reportes, ingreso.expulsado)}` : ''}`}
       style={{ borderBottom: '1px solid var(--mantine-color-dark-5)' }}
     >
       <UnstyledButton
@@ -49,9 +50,13 @@ function FilaIngreso({ ingreso, alElegir }: Readonly<{ ingreso: Ingreso; alElegi
               <Text fw={600} truncate>
                 {nombre}
               </Text>
-              <Text size="xs" c="dimmed" truncate>
-                {formatearDocumento(ingreso.documento)}
-              </Text>
+              {/* La marca va junto al documento: en 360 px el nombre necesita todo el ancho. */}
+              <Group gap={6} wrap="nowrap">
+                <Text size="xs" c="dimmed" truncate>
+                  {formatearDocumento(ingreso.documento)}
+                </Text>
+                <MarcaReportes reportes={ingreso.reportes} expulsado={ingreso.expulsado} />
+              </Group>
             </div>
           </Group>
           <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
@@ -68,12 +73,23 @@ function FilaIngreso({ ingreso, alElegir }: Readonly<{ ingreso: Ingreso; alElegi
 
 /**
  * HU-32 como la pidió el Product Owner: quiénes entraron, sin montos. El guardia busca por nombre o
- * RUT, por ejemplo cuando alguien dice que ya pagó.
+ * RUT, por ejemplo cuando alguien dice que ya pagó. También muestra a los de una noche pasada, en
+ * «Clientes por noche» (`etiqueta` y `vacio` dicen de qué noche se trata).
  */
 export function ListaDeIngresos({
   ingresos,
   limite,
-}: Readonly<{ ingresos: Ingreso[]; limite?: number }>) {
+  etiqueta = 'Ingresos de esta noche',
+  vacio = 'Todavía no entra nadie esta noche.',
+  alReportar,
+}: Readonly<{
+  ingresos: Ingreso[];
+  limite?: number;
+  etiqueta?: string;
+  vacio?: string;
+  /** Después de un reporte: la lista que no se actualiza sola lo pide de nuevo para ver la marca. */
+  alReportar?: () => void;
+}>) {
   const [busqueda, setBusqueda] = useState('');
   const [elegido, setElegido] = useState<Ingreso | null>(null);
   const texto = paraBuscar(busqueda.trim()).replace(/[.\-\s]/g, '');
@@ -97,7 +113,7 @@ export function ListaDeIngresos({
           size="md"
         />
       )}
-      {ingresos.length === 0 && <Text c="dimmed">Todavía no entra nadie esta noche.</Text>}
+      {ingresos.length === 0 && <Text c="dimmed">{vacio}</Text>}
       {ingresos.length > 0 && mostrados.length === 0 && (
         <Text c="dimmed">Nadie coincide con la búsqueda.</Text>
       )}
@@ -106,7 +122,7 @@ export function ListaDeIngresos({
           Toca a una persona para ver su historial o reportarla.
         </Text>
       )}
-      <div role="list" aria-label="Ingresos de esta noche">
+      <div role="list" aria-label={etiqueta}>
         {mostrados.map((ingreso) => (
           <FilaIngreso
             key={`${ingreso.documento}`}
@@ -125,6 +141,7 @@ export function ListaDeIngresos({
           <HistorialPorDocumento
             tipoDocumento={tipoDeDocumentoGuardado(elegido.documento)}
             documento={elegido.documento}
+            alReportar={alReportar}
           />
         )}
       </Modal>
