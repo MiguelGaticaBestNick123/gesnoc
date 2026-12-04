@@ -98,8 +98,8 @@ const operarComo = (clave: ClaveRol, etiqueta: string, icono: Icon): Seccion => 
   destino: `/${clave}`,
 });
 
-// La sesión y la carta pública no pasan por este menú.
-export const historiasFueraDelMenu = ['HU-01', 'HU-02', 'HU-38', 'HU-39'];
+// La sesión y la carta pública (con sus promociones, HU-41) no pasan por este menú.
+export const historiasFueraDelMenu = ['HU-01', 'HU-02', 'HU-38', 'HU-39', 'HU-41'];
 
 // Pantallas de cada rol, según RF-04: el rol sale del turno de la noche abierta, quien no tiene
 // turno solo ve su calendario y la administración accede a todo.
@@ -364,8 +364,9 @@ export const roles: Rol[] = [
         ruta: '',
         etiqueta: 'Entrada',
         icono: IconDoorEnter,
-        // HU-31 (escanear la cédula) quedó fuera de esta versión: el documento se digita.
-        historias: ['HU-30', 'HU-33'],
+        // HU-31: la cédula se escanea con la cámara donde el navegador trae lector de códigos
+        // (Chrome de Android); en los demás el documento se digita.
+        historias: ['HU-30', 'HU-31', 'HU-33'],
         construida: true,
       },
       {

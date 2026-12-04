@@ -5,20 +5,17 @@ const secciones = roles.flatMap((rol) => rol.secciones);
 const admin = roles.find((rol) => rol.clave === 'admin')!;
 
 describe('menús por rol', () => {
-  it('cada historia planificada tiene una pantalla', () => {
+  it('cada una de las 41 historias tiene una pantalla', () => {
     const cubiertas = new Set([
       ...historiasFueraDelMenu,
       ...secciones.flatMap((seccion) => seccion.historias ?? []),
     ]);
-    // HU-31 (escanear la cédula) y HU-41 (promociones) quedaron fuera de esta versión.
-    const fuera = ['HU-31', 'HU-41'];
     const planificadas = Array.from(
       { length: 41 },
       (_, i) => `HU-${String(i + 1).padStart(2, '0')}`,
-    ).filter((historia) => !fuera.includes(historia));
+    );
 
     expect(planificadas.filter((historia) => !cubiertas.has(historia))).toEqual([]);
-    expect(fuera.filter((historia) => cubiertas.has(historia))).toEqual([]);
   });
 
   it('todos tienen calendario y nadie repite una ruta', () => {
