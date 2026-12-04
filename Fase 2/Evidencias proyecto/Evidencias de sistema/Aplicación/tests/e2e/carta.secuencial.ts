@@ -58,6 +58,12 @@ test('HU-07, HU-38, HU-39 y HU-40: el cliente llama desde la carta y el garzón 
   // HU-40 CA1: el aviso le llega al garzón del ambiente en su pantalla actual, en 5 s o menos.
   const aviso = garzon.getByRole('region', { name: 'Llamado de una mesa' });
   await expect(aviso.getByText('Mesa 5 te llama')).toBeVisible({ timeout: 5000 });
+  // Pedido del Product Owner (4 de diciembre): el aviso se minimiza a una pastilla que sigue a la
+  // vista, y un toque lo vuelve a abrir.
+  await aviso.getByRole('button', { name: 'Minimizar el aviso' }).click();
+  await expect(aviso.getByText('Mesa 5 te llama')).toBeHidden();
+  await aviso.getByRole('button', { name: /^Mesa 5 te llama, .*\. Abrir el aviso$/ }).click();
+  await expect(aviso.getByText('Mesa 5 te llama')).toBeVisible();
   // En el mapa, la mesa que llama se destaca.
   await garzon.goto('/garzon');
   await expect(garzon.getByRole('button', { name: /^Mesa 5, .*llama al garzón$/ })).toBeVisible();

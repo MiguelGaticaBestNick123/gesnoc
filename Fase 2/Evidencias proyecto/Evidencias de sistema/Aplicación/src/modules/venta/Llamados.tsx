@@ -1,7 +1,19 @@
 'use client';
 
-import { Alert, Badge, Box, Button, Card, Group, Paper, Stack, Text } from '@mantine/core';
-import { IconBell, IconBellRinging } from '@tabler/icons-react';
+import {
+  ActionIcon,
+  Alert,
+  Badge,
+  Box,
+  Button,
+  Card,
+  Group,
+  Paper,
+  Stack,
+  Text,
+  UnstyledButton,
+} from '@mantine/core';
+import { IconBell, IconBellRinging, IconMinus } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useTiempoReal } from '@/shared/puertos/tiempo-real';
@@ -43,15 +55,63 @@ export function useAtender(actualizar: () => Promise<void>) {
 type Atencion = ReturnType<typeof useAtender>;
 
 /**
+ * El llamado minimizado: una pastilla naranja abajo a la derecha, por encima de las barras de pedido y
+ * de cobro, que late mientras la mesa espera. Un toque vuelve a abrir el aviso.
+ */
+function LlamadoMinimizado({
+  llamados,
+  alAbrir,
+}: Readonly<{ llamados: LlamadoPendiente[]; alAbrir: () => void }>) {
+  const primero = llamados[0]!;
+  const otros = llamados.length - 1;
+  return (
+    <Box
+      pos="fixed"
+      right={12}
+      bottom="calc(env(safe-area-inset-bottom, 0px) + 88px)"
+      role="region"
+      aria-label="Llamado de una mesa"
+      style={{ zIndex: 151 }}
+    >
+      <UnstyledButton
+        className="gn-llamado-minimizado"
+        onClick={alAbrir}
+        aria-label={`Mesa ${primero.mesa} te llama, ${llamaDesde(primero.espera)}${otros > 0 ? `, y ${otros} más` : ''}. Abrir el aviso`}
+      >
+        <IconBellRinging size={20} aria-hidden />
+        <Text component="span" fw={800} size="sm" c="inherit">
+          Mesa {primero.mesa}
+        </Text>
+        {otros > 0 && (
+          <Badge color="dark" variant="filled" size="sm" circle aria-hidden>
+            {llamados.length}
+          </Badge>
+        )}
+      </UnstyledButton>
+    </Box>
+  );
+}
+
+/**
  * HU-40: el llamado de una mesa flota sobre cualquier pantalla del garzón, como el aviso de comanda
- * lista, hasta que alguien lo atiende. No se posterga: el cliente está esperando.
+ * lista, hasta que alguien lo atiende. No se posterga: el cliente está esperando. Pedido del Product
+ * Owner (4 de diciembre): se puede minimizar a una pastilla que sigue a la vista y late, para que no
+ * tape la pantalla mientras el garzón termina lo que está haciendo; si llama otra mesa, se abre solo.
  */
 export function AvisoLlamados({
   llamados,
   atencion,
 }: Readonly<{ llamados: LlamadoPendiente[]; atencion: Atencion }>) {
+  // Los llamados que estaban a la vista al minimizar; uno que no está entre ellos lo vuelve a abrir.
+  const [minimizados, setMinimizados] = useState<number[]>([]);
   const primero = llamados[0];
+  // Sin llamados se olvida lo minimizado: el número se repite en otra noche y debe verse abierto.
+  if (!primero && minimizados.length > 0) setMinimizados([]);
   if (!primero) return null;
+
+  if (llamados.every((llamado) => minimizados.includes(llamado.numero))) {
+    return <LlamadoMinimizado llamados={llamados} alAbrir={() => setMinimizados([])} />;
+  }
 
   return (
     <Box
@@ -79,7 +139,18 @@ export function AvisoLlamados({
               </Text>
             </div>
           </Group>
-          {llamados.length > 1 && <Badge color="orange">{llamados.length}</Badge>}
+          <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+            {llamados.length > 1 && <Badge color="orange">{llamados.length}</Badge>}
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size={44}
+              onClick={() => setMinimizados(llamados.map((llamado) => llamado.numero))}
+              aria-label="Minimizar el aviso"
+            >
+              <IconMinus size={20} />
+            </ActionIcon>
+          </Group>
         </Group>
         {atencion.error && (
           <Text size="sm" c="red.4" role="alert">
