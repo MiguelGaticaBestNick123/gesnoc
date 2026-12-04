@@ -238,9 +238,9 @@ async function codigoDe(mesaId: number) {
 
 /**
  * RN-10 según el catálogo de la simulación, sin pasar por el sistema: la estación forzada del
- * producto; si no tiene, la de su categoría cuando es fija (los tragos van a la barra del Salón y la
- * comida a la cocina), y si no, la barra del ambiente de la cuenta (cervezas, bebidas, vinos y
- * botellas).
+ * producto; si no tiene, la de su categoría cuando es fija (la coctelería va a la barra del Salón y
+ * la comida a la cocina), y si no, la barra del ambiente de la cuenta (tragos simples, cervezas,
+ * bebidas, vinos y botellas).
  */
 function destinoEsperado(producto: string, ambiente: string) {
   const datos = local.producto.get(producto)!;

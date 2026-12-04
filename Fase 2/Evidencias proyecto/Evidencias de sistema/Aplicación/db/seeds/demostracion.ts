@@ -55,13 +55,13 @@ const ambientes: { nombre: string; ancho: number; alto: number; mesas: Mesa[] }[
 ];
 
 /**
- * Dónde se prepara cada categoría (RN-10), como trabaja un local con dos barras: solo la coctelería
- * (los tragos que se preparan) va siempre a la barra principal, la del Salón, que tiene al barman de
- * tragos. Las cervezas, las bebidas, los vinos y las botellas los sirve la barra del ambiente de la
- * cuenta, y la comida, la cocina. Antes los tragos seguían la barra del ambiente y un trago pedido
- * en la Terraza le llegaba a la barra 2, que no los prepara; después las botellas y los vinos
- * quedaron también en el Salón, y una botella de la Terraza no tiene nada que hacer ahí (los dos
- * casos los vio el Product Owner, el 3 y el 4 de diciembre).
+ * Dónde se prepara cada categoría (RN-10), como trabaja un local con dos barras. La coctelería (los
+ * tragos que llevan jugo, pulpa, menta u otras hierbas, o varios licores medidos) va siempre a la
+ * barra principal, la del Salón, que tiene al barman de coctelería. Los tragos simples (un destilado
+ * con bebida, tónica, energética o leche, y los shots), las cervezas, las bebidas, los vinos y las
+ * botellas los sirve la barra del ambiente de la cuenta, y la comida, la cocina. Así lo corrigió el
+ * Product Owner: el 3 de diciembre un trago de la Terraza le llegaba a la barra 2, que no prepara
+ * coctelería; el 4, las botellas y luego los tragos simples (un ron con bebida) llegaban al Salón.
  */
 type Destino = 'principal' | 'ambiente' | 'cocina';
 
@@ -88,10 +88,9 @@ const catalogo: {
     ],
   },
   {
-    categoria: 'Tragos',
+    categoria: 'Coctelería',
     destino: 'principal',
     productos: [
-      ['Piscola', 6000],
       ['Mojito', 6500],
       ['Pisco sour', 5500],
       ['Mango sour', 4500],
@@ -109,11 +108,9 @@ const catalogo: {
       ['Piña colada', 5000],
       ['Margarita', 6500],
       ['Tequila sunrise', 6500],
-      ['Tequila al crudo (3 shots)', 6500],
       ['Negroni', 6500],
       ['Martini', 6000],
       ['Tom Collins', 6000],
-      ['Gin tonic', 7500],
       ['Tropical gin', 8500],
       ['Aperol spritz', 7500],
       ['Mango spritz', 6000],
@@ -123,16 +120,25 @@ const catalogo: {
       ['Kir royal', 4000],
       ['Primavera', 4000],
       ['Vaina', 4000],
-      ['Fernet con bebida', 6000],
       ['Campari con naranja', 7000],
-      ['Jägermeister (2 shots)', 6000],
-      ['Jäger con Red Bull', 8500],
+    ],
+  },
+  {
+    categoria: 'Tragos',
+    destino: 'ambiente',
+    productos: [
+      ['Piscola', 6000],
       ['Ron con bebida', 6000],
       ['Ron añejo con bebida', 7000],
       ['Whisky 6 años con bebida', 6500],
       ['Whisky 12 años con bebida', 10000],
       ["Jack Daniel's con bebida", 10000],
       ['Vodka con bebida', 6500],
+      ['Fernet con bebida', 6000],
+      ['Gin tonic', 7500],
+      ['Jäger con Red Bull', 8500],
+      ['Jägermeister (2 shots)', 6000],
+      ['Tequila al crudo (3 shots)', 6500],
       ['Baileys', 9000],
       ['Kahlúa con leche', 8500],
     ],

@@ -53,7 +53,7 @@ describe('resumen de la noche en la portada de la administración', () => {
 
     // Los gráficos: por categoría, con su lugar en el catálogo para el color fijo, y por hora.
     expect(resumen.categorias).toEqual([
-      { categoria: 'Tragos', posicion: 2, unidades: 2, vendido: 13000 },
+      { categoria: 'Coctelería', posicion: 2, unidades: 2, vendido: 13000 },
       { categoria: 'Cervezas', posicion: 1, unidades: 3, vendido: 10500 },
     ]);
     expect(resumen.ventasPorHora.reduce((suma, p) => suma + p.total, 0)).toBe(23500);
